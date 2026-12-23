@@ -2,107 +2,151 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cf231b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Posing coach">
 <title>Posing coach</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23cf231b'/><path d='M7 8L4 15L12 14H20L28 15L25 8' fill='none' stroke='%23fff8ef' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='16' cy='8' r='3' fill='%23fff8ef'/></svg>">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--bg:#2b0d14;--deep:#1a070c;--ink:#fff4e6;--dim:#d9b9ae;--gold:#ffc247;--lock:#4fe08a}
-*{box-sizing:border-box;min-width:0}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+/* red = home, ink = photos, green = matched, gold = your best */
+:root{color-scheme:dark;--red:#cf231b;--ink:#17110f;--ink2:#2b221f;--paper:#fff8ef;--dim:#bfb0a6;--gold:#ffc233;--lock:#35e888;
+  --out:cubic-bezier(.23,1,.32,1);--sheet:cubic-bezier(.32,.72,0,1);
+  --t:max(16px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-h1,h2,.cue,.num{font-family:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
-button,select{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:0;padding:8px 16px;background:#54202b;color:var(--ink);cursor:pointer}
-button.go{background:var(--gold);color:#2b0d14}
-button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 17px/1.45 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+h1,h2{margin:0;font-weight:850;font-stretch:108%;line-height:.92;letter-spacing:-.025em;text-wrap:balance}
 [hidden]{display:none!important}
-#stage{position:fixed;inset:0;background:var(--deep)}
-#view{width:100%;height:100%;object-fit:contain;display:block}
-#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:16px}
-.cue{font-size:clamp(34px,7vw,96px);text-align:center;text-shadow:0 2px 14px #000,0 0 4px #000;text-wrap:balance}
-#bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
-#ring{position:absolute;right:16px;top:50%;translate:0 -50%;width:clamp(84px,14vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--lock) calc(var(--p,0)*1%),#0009 0)}
-#ring .num{display:grid;place-items:center;width:78%;aspect-ratio:1;border-radius:50%;background:var(--deep);font-size:clamp(24px,4vw,48px)}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-#flash.on{animation:f .5s}
-@keyframes f{from{opacity:.9}to{opacity:0}}
-.panel{position:fixed;inset:0;background:var(--bg);overflow:auto}
-.wrap{max-width:1120px;margin:auto;padding:24px 16px;min-height:100%}
-#intro .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:center}
-#demo{width:100%;max-height:64vh;object-fit:contain}
-h1{font-size:clamp(40px,7vw,68px)}h2{font-size:32px}
-ol{padding-left:22px}li{margin:6px 0}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
-label{display:grid;gap:4px;font-size:15px;color:var(--dim)}
-#err{background:#fff4e6;color:#5c0d16;border-radius:8px;padding:12px;margin-top:14px}
-.small{font-size:15px;color:var(--dim)}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-figure{margin:0}figure img{width:100%;max-height:60vh;object-fit:contain;background:var(--deep);display:block;border-radius:8px}
-figcaption{padding-top:6px;font-weight:600}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#strip{display:flex;gap:8px;overflow-x:auto;padding:14px 3px}
-#strip button{flex:none;padding:0;background:none;border:3px solid transparent;border-radius:8px;overflow:hidden}
-#strip button[aria-pressed=true]{border-color:var(--ink)}
-#strip button.best{border-color:var(--gold)}
-#strip img{height:96px;display:block}
-/* Wide screens: keep text and buttons off your body */
-@media(min-aspect-ratio:5/4){#hud{width:29%}.cue{text-align:left;font-size:clamp(30px,5.4vw,100px)}#bar{justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){#flash.on{animation:none}}
+button{font:inherit;font-weight:650;color:inherit;border:0;background:none;min-height:48px;padding:0 18px;border-radius:14px;cursor:pointer;touch-action:manipulation;transition:transform .14s var(--out),background-color .14s,opacity .14s}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--paper);color:var(--ink);min-height:62px;font-size:20px;font-weight:750;border-radius:18px;position:relative;overflow:hidden}
+.main span{position:relative}
+.main:disabled{opacity:1;cursor:default}
+.soft{background:var(--ink2)}
+
+/* Live */
+#stage{position:fixed;inset:0;background:var(--ink);overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(var(--t) + 8px) 20px calc(var(--b) + 4px);display:flex;flex-direction:column;justify-content:space-between}
+#cueBox{position:relative;height:2.1em;font-size:clamp(38px,10.5vw,92px)}
+.cue{position:absolute;inset:0 0 auto;font-weight:850;font-stretch:96%;line-height:.96;letter-spacing:-.025em;text-align:center;text-wrap:balance;text-shadow:0 1px 3px #0009,0 4px 28px #000a}
+#meter{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px;transition:opacity .2s}
+#meter i{width:26px;height:7px;border-radius:4px;background:#fff8ef59;box-shadow:0 1px 6px #0006;transition:background-color .15s,transform .25s var(--out)}
+#meter i.on{background:var(--lock);transform:scaleY(1.5)}
+#frame{margin-left:8px;font-size:15px;font-weight:650;text-shadow:0 1px 5px #000c}
+#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;pointer-events:auto;transition:transform .26s var(--sheet),opacity .18s}
+#tools button{background:#17110fd9;min-height:54px}
+#stage.quiet #tools:not(:focus-within){transform:translateY(130%);opacity:0;pointer-events:none}
+#edge{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);pointer-events:none;overflow:visible;transition:opacity .2s}
+#edge rect{width:100%;height:100%;rx:26px;fill:none;stroke:var(--lock);stroke-width:9;stroke-dasharray:1 1;stroke-dashoffset:1}
+#flash{position:absolute;inset:0;background:var(--paper);opacity:0;pointer-events:none}
+
+/* Home: lifts like a curtain */
+#home{position:fixed;inset:0;background:var(--red);display:flex;flex-direction:column;transition:transform .42s var(--sheet),visibility 0s}
+#home.up{transform:translateY(-101%);visibility:hidden;transition:transform .42s var(--sheet),visibility 0s .42s}
+#figBox{flex:1;position:relative;min-height:0;cursor:pointer}
+#fig{position:absolute;inset:0;width:100%;height:100%}
+#copy{padding:20px 20px calc(var(--b) + 4px);background:var(--red);position:relative;display:grid;gap:16px}
+h1{font-size:clamp(46px,14.2vw,104px)}
+#copy p{margin:0;max-width:34ch}
+#copy .main{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#copy .two button{background:#a81812}
+#err{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px}
+@media(min-aspect-ratio:1/1){
+  #home{flex-direction:row-reverse}#copy{width:46%;align-content:end;padding:40px}h1{font-size:clamp(44px,7vw,120px)}
+  #hud{width:31%}.cue{text-align:left}#cueBox{font-size:clamp(32px,5.2vw,92px);height:3em}#meter{justify-content:flex-start;margin-bottom:20px;flex-wrap:wrap}
+}
+
+/* Settings */
+dialog{border:0;padding:0;margin:auto auto 0;width:min(100%,520px);max-width:none;color:var(--paper);background:var(--ink);border-radius:28px 28px 0 0;padding:26px 20px calc(var(--b) + 6px)}
+dialog::backdrop{background:#17110f99}
+dialog h2{font-size:32px;margin-bottom:20px}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{padding:0 0 8px;font-weight:650}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--ink2);border-radius:14px;padding:4px}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:650;transition:color .14s}
+.seg input:checked+span{color:var(--ink)}
+.seg b{position:absolute;top:4px;bottom:4px;left:4px;border-radius:11px;background:var(--paper);transition:transform .24s var(--out)}
+dialog .main{width:100%;margin-top:4px}
+
+/* Photos */
+#review{position:fixed;inset:0;background:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}
+#rIn{min-height:100%;max-width:1000px;margin:auto;padding:calc(var(--t) + 10px) 16px calc(var(--b) + 4px);display:flex;flex-direction:column;gap:14px}
+#rTop{display:flex;align-items:end;justify-content:space-between;gap:12px}
+#score{font-size:clamp(76px,23vw,148px);font-stretch:100%;font-variant-numeric:tabular-nums;line-height:.8;padding-top:6px}
+#score small{font-size:.42em;letter-spacing:0}
+#rNote{text-align:right;color:var(--dim);line-height:1.3;font-size:16px}
+#rNote b{display:block;color:var(--paper);font-weight:700;font-size:18px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start}
+#pair.one{grid-template-columns:minmax(0,1fr)}
+figure{margin:0;position:relative}
+figure img{width:100%;max-height:56dvh;object-fit:contain;display:block;border-radius:10px;-webkit-user-drag:none}
+#pair.one img{width:auto;max-width:100%;max-height:46dvh;margin:auto}
+figcaption{padding:8px 2px 0;font-weight:650;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+figure:first-child:not(:last-child) figcaption{color:var(--gold)}
+#strip{display:flex;gap:6px;overflow-x:auto;padding:4px;margin:0 -4px;scrollbar-width:none}
+#strip button{flex:none;padding:0;min-height:0;border-radius:9px;position:relative;opacity:.55}
+#strip button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--paper)}
+#strip button.best::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+#strip img{height:78px;display:block;border-radius:9px}
+#acts{display:grid;gap:8px;margin-top:auto}
+#acts .three{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#acts .three button{padding:0 8px}
+#fill{position:absolute!important;inset:0;background:#d9cbbb;transform-origin:left;transform:scaleX(0)}
+#empty{margin:auto;text-align:center;color:var(--dim);max-width:26ch}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<div id="stage">
+<main id="stage">
   <canvas id="view"></canvas>
+  <svg id="edge" aria-hidden="true"><rect id="edgeR" pathLength="1"/></svg>
   <div id="hud">
-    <div class="cue" id="cue" aria-live="off"></div>
-    <div id="bar">
-      <button id="stop">Stop</button>
-      <button id="again">Re-measure me</button>
-      <button id="flip">Switch camera</button>
-      <button id="shots">Shots</button>
-    </div>
+    <div><div id="cueBox"></div><div id="meter"></div></div>
+    <div id="tools"><button id="stop">Stop</button><button id="flip">Flip camera</button><button id="shots">Shots</button></div>
   </div>
-  <div id="ring" hidden><div class="num" id="ringNum"></div></div>
   <div id="flash"></div>
-</div>
+</main>
 <video id="cam" playsinline muted hidden></video>
 
-<section class="panel" id="intro"><div class="wrap">
-  <canvas id="demo" width="640" height="720" aria-label="Wireframe of a front double biceps pose"></canvas>
-  <div>
+<section id="home">
+  <div id="figBox"><canvas id="fig" role="img" aria-label="Figure hitting a front double biceps pose"></canvas></div>
+  <div id="copy">
     <h1>Front double biceps</h1>
-    <ol>
-      <li>Prop the camera at about waist height and step back until your whole body fits.</li>
-      <li>Hold your arms straight out to the sides so it can measure your proportions.</li>
-      <li>Match the wireframe. Limbs turn green when they line up.</li>
-      <li>Hold it, and the photo takes itself.</li>
-    </ol>
-    <div class="opts">
-      <label>Strictness<select id="tol"><option value="1.5">Easy</option><option value="1" selected>Normal</option><option value=".65">Strict</option></select></label>
-      <label>Hold time<select id="hold"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label>
-      <label>Track<select id="area"><option value="full">Full body</option><option value="upper">Hips up</option></select></label>
-      <label>Voice cues<select id="voice"><option value="1">On</option><option value="0">Off</option></select></label>
-    </div>
-    <div class="row"><button class="go" id="start">Start camera</button><button id="shots2">Shots</button></div>
+    <p>Prop up your phone, step back until your elbows fit, and match the outline. Hold it and the photo takes itself.</p>
     <div id="err" role="alert" hidden></div>
-    <p class="small">Video and photos stay on this device. You need internet at launch to load the pose tracker.</p>
+    <button class="main" id="start"><span id="startT">Start posing</span></button>
+    <div class="two"><button id="setB">Settings</button><button id="shots2">Shots</button></div>
+  </div>
+</section>
+
+<section id="review" hidden><div id="rIn">
+  <div id="rTop"><h2 id="score"></h2><div id="rNote"></div></div>
+  <div id="pair">
+    <figure id="figBest"><img id="imgBest" alt="Your best shot"><figcaption><span>Your best</span><span id="capBest"></span></figcaption></figure>
+    <figure><img id="imgShot" alt="This shot"><figcaption><span id="capName">This shot</span><span id="capShot"></span></figcaption></figure>
+  </div>
+  <p id="empty">No shots yet. Hold the pose and your first one lands here.</p>
+  <div id="strip"></div>
+  <div id="acts">
+    <div class="three" id="shotActs"><button class="soft" id="makeBest">Set as best</button><button class="soft" id="save">Download</button><button class="soft" id="del">Delete</button></div>
+    <button class="main" id="next"><i id="fill"></i><span id="nextT">Go again</span></button>
+    <button id="toHome">Back to home</button>
   </div>
 </div></section>
 
-<section class="panel" id="review" hidden><div class="wrap">
-  <h2 id="rTitle"></h2>
-  <div class="pair" id="pair">
-    <figure><img id="imgBest" alt="Your best shot"><figcaption id="capBest"></figcaption></figure>
-    <figure><img id="imgShot" alt="Selected shot"><figcaption id="capShot"></figcaption></figure>
-  </div>
-  <div class="row">
-    <button class="go" id="next">Go again</button>
-    <button id="makeBest">Make this my best</button>
-    <button id="save">Download</button>
-    <button id="del">Delete</button>
-    <button id="home">Home</button>
-  </div>
-  <div id="strip"></div>
-</div></section>
+<dialog id="settings" aria-labelledby="setH"><form method="dialog">
+  <h2 id="setH">Settings</h2><div id="opts"></div>
+  <p style="margin:0 0 18px;color:var(--dim);font-size:15px">Video and photos never leave this device.</p>
+  <button class="main">Done</button>
+</form></dialog>
 
 <script>
 {
@@ -115,294 +159,366 @@ const POSE = {
   forearm:  {deg: 122, tol: 14},
   thigh:    {deg: 80,  tol: 8},
   shin:     {deg: 86,  tol: 8},
-  torso:    {deg: 90,  tol: 6}
+  torso:    {deg: 90,  tol: 6},
+  level:    {deg: 0,   tol: 5}
 };
+const REVIEW_SECONDS = 10;   // photos close by themselves so you can stay in position
 const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
-const REVIEW_SECONDS = 10;   // review closes itself so you can stay in position
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), DEG = Math.PI / 180;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const view = $('view'), ctx = view.getContext('2d'), cam = $('cam');
-const DEG = Math.PI / 180;
+const load = k => { try { return JSON.parse(localStorage.getItem('posing.' + k)); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem('posing.' + k, JSON.stringify(v)); } catch {} };
+const mid = (p, q) => ({x: (p.x + q.x) / 2, y: (p.y + q.y) / 2}), dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const wrap = d => ((d + 540) % 360) - 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const spring = (x = 0) => ({x, v: 0});
+function step(s, to, dt, k = 260, c = 26) { for (let n = Math.ceil(dt / .008), h = dt / n; n--;) { s.v += (k * (to - s.x) - c * s.v) * h; s.x += s.v * h; } return s.x; }
+const ease = 'cubic-bezier(.23,1,.32,1)', glide = 'cubic-bezier(.32,.72,0,1)';
+const anim = (el, kf, duration, easing = ease, more) => el.animate(kf, {duration: calm ? 1 : duration, easing, ...more});
 
-/* Body model. side: +1 = your left (right half of the raw camera image), -1 = your right */
-const LIMBS = [];
-for (const [name, side, sh, el, wr, hip, kn, an] of [['left', 1, 11, 13, 15, 23, 25, 27], ['right', -1, 12, 14, 16, 24, 26, 28]]) {
-  LIMBS.push(
-    {id: name + 'Upper', part: 'upperArm', side, a: sh, b: el, lo: `Raise your ${name} elbow`, hi: `Lower your ${name} elbow`},
-    {id: name + 'Fore', part: 'forearm', side, a: el, b: wr, lo: `Curl your ${name} fist in`, hi: `Open your ${name} arm`},
-    {id: name + 'Thigh', part: 'thigh', side, a: hip, b: kn, leg: 1, lo: `Bring your ${name} knee in`, hi: `Move your ${name} knee out`},
-    {id: name + 'Shin', part: 'shin', side, a: kn, b: an, leg: 1, lo: `Bring your ${name} foot in`, hi: `Step your ${name} foot out`});
+/* ---------- Settings ---------- */
+const OPTS = {tol: ['Strictness', [['1.5', 'Easy'], ['1', 'Normal'], ['.65', 'Strict']], '1'], hold: ['Hold time', [['1', '1s'], ['2', '2s'], ['4', '4s'], ['8', '8s']], '2'], voice: ['Voice cues', [['1', 'On'], ['0', 'Off']], '1']};
+const set = {};
+for (const k in OPTS) {
+  const [name, list, def] = OPTS[k], saved = load(k); set[k] = list.some(o => o[0] === saved) ? saved : def;
+  const f = document.createElement('fieldset');
+  f.innerHTML = `<legend>${name}</legend><div class="seg"><b style="width:calc((100% - 8px)/${list.length})"></b>${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}" ${v === set[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  const move = () => f.querySelector('b').style.transform = `translateX(${100 * list.findIndex(o => o[0] === set[k])}%)`;
+  f.onchange = e => { set[k] = e.target.value; store(k, set[k]); move(); }; move(); $('opts').append(f);
 }
-const TORSO = {id: 'torso', part: 'torso', side: 1, lo: 'Lean to your right', hi: 'Lean to your left'};
-const DEFAULT_BODY = {upperArm: .56, forearm: .5, thigh: .84, shin: .8, shoulder: .36, hip: .19};
+$('setB').onclick = () => { $('settings').showModal(); anim($('settings'), [{transform: 'translateY(100%)'}, {transform: 'none'}], 300, glide); };
+$('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
 
-let state = 'idle', detector, stream, facing = 'user', body = load('body'), smooth = null, lastSeen = 0;
-let locked = {}, holdMs = 0, missMs = 0, lastT = 0, samples = [], lastTime = -1, raf = 0, wake;
-let shots = [], best = null, sel = null, reviewTimer = 0;
+/* ---------- Body model. side +1 = your left (right half of the raw camera image) ---------- */
+const SIDES = [['left', 1, 11, 13, 15, 23, 25, 27], ['right', -1, 12, 14, 16, 24, 26, 28]];
+const CHECKS = [{id: 'level', part: 'level', tier: 0, lo: 'Lift your left shoulder', hi: 'Drop your left shoulder'}];
+for (const [n, side, sh, el, wr, hip, kn, an] of SIDES) CHECKS.push(
+  {id: n + 'Upper', part: 'upperArm', tier: 0, side, a: sh, b: el, lo: `Raise your ${n} elbow`, hi: `Lower your ${n} elbow`},
+  {id: n + 'Fore', part: 'forearm', tier: 0, side, a: el, b: wr, lo: `Curl your ${n} fist in`, hi: `Open your ${n} arm`},
+  {id: n + 'Thigh', part: 'thigh', tier: 2, side, a: hip, b: kn, leg: 1, lo: `Bring your ${n} knee in`, hi: `Move your ${n} knee out`},
+  {id: n + 'Shin', part: 'shin', tier: 2, side, a: kn, b: an, leg: 1, lo: `Bring your ${n} foot in`, hi: `Step your ${n} foot out`});
+CHECKS.push({id: 'torso', part: 'torso', tier: 1, lo: 'Lean to your right', hi: 'Lean to your left'});
+const TIERS = ['Chest up', 'Hips up', 'Full body'];
+const ARMS = [11, 12, 13, 14, 15, 16], HIPS = [23, 24], LEGS = [25, 26, 27, 28];
 
-function load(k) { try { return JSON.parse(localStorage.getItem('posing.' + k)); } catch { return null; } }
-function store(k, v) { try { localStorage.setItem('posing.' + k, JSON.stringify(v)); } catch {} }
-const mid = (p, q) => ({x: (p.x + q.x) / 2, y: (p.y + q.y) / 2});
-const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-const wrap = d => ((d + 540) % 360) - 180;
-const upper = () => $('area').value === 'upper';
-const limbs = () => LIMBS.filter(l => !(l.leg && upper()));
-
-/* ---------- Geometry ---------- */
-function angleOf(l, p) {
-  if (l === TORSO) { const h = mid(p[23], p[24]), s = mid(p[11], p[12]); return Math.atan2(h.y - s.y, s.x - h.x) / DEG; }
-  const dx = l.side * (p[l.b].x - p[l.a].x), dy = p[l.b].y - p[l.a].y;
-  return Math.atan2(l.leg ? dy : -dy, dx) / DEG;
+/* Limb lengths as a multiple of shoulder width. Starts average, then learns yours as you move. */
+const AVG = {upperArm: .78, forearm: .7, thigh: 1.18, shin: 1.12, torso: 1.48, hip: .27};
+const body = {...AVG, ...load('body2')};
+function learn(p, vis, S, raw) {
+  if (Math.abs(raw[11].z - raw[12].z) > .15) return; // turned: shoulder width can't be trusted
+  const see = (k, a, b) => { if (!vis[a] || !vis[b]) return; const v = dist(p[a], p[b]) / S; if (v > AVG[k] * .75 && v < AVG[k] * 1.3) body[k] += (v - body[k]) * (v > body[k] ? .05 : .002); }; // limbs only look shorter, never longer
+  for (const [, , sh, el, wr, hip, kn, an] of SIDES) { see('upperArm', sh, el); see('forearm', el, wr); see('thigh', hip, kn); see('shin', kn, an); }
+  if (vis[23] && vis[24]) { const v = dist(mid(p[11], p[12]), mid(p[23], p[24])) / S; if (v > 1.1 && v < 1.9) body.torso += (v - body.torso) * .03; }
 }
-function target(hipMid, torso, r) {
-  const p = {}, put = (from, len, deg, side, down) => ({x: from.x + side * len * torso * Math.cos(deg * DEG), y: from.y + (down ? 1 : -1) * len * torso * Math.sin(deg * DEG)});
-  const top = {x: hipMid.x, y: hipMid.y - torso};
-  for (const [s, sh, el, wr, hip, kn, an] of [[1, 11, 13, 15, 23, 25, 27], [-1, 12, 14, 16, 24, 26, 28]]) {
-    p[sh] = {x: top.x + s * r.shoulder * torso, y: top.y};
-    p[el] = put(p[sh], r.upperArm, POSE.upperArm.deg, s);
-    p[wr] = put(p[el], r.forearm, POSE.forearm.deg, s);
-    p[hip] = {x: hipMid.x + s * r.hip * torso, y: hipMid.y};
-    p[kn] = put(p[hip], r.thigh, POSE.thigh.deg, s, 1);
-    p[an] = put(p[kn], r.shin, POSE.shin.deg, s, 1);
+function pose(top, S, r, a) { // joint positions for a set of angles, hung from the middle of the shoulders
+  const p = {}, go = (f, len, deg, s, down) => ({x: f.x + s * len * S * Math.cos(deg * DEG), y: f.y + (down ? 1 : -1) * len * S * Math.sin(deg * DEG)});
+  for (const [, s, sh, el, wr, hip, kn, an] of SIDES) {
+    p[sh] = {x: top.x + s * S / 2, y: top.y}; p[el] = go(p[sh], r.upperArm, a.upperArm, s); p[wr] = go(p[el], r.forearm, a.forearm, s);
+    p[hip] = {x: top.x + s * r.hip * S, y: top.y + r.torso * S}; p[kn] = go(p[hip], r.thigh, a.thigh, s, 1); p[an] = go(p[kn], r.shin, a.shin, s, 1);
   }
   return p;
 }
-function check(p) {
-  const k = +$('tol').value, out = [];
-  for (const l of [TORSO, ...limbs()]) {
-    const diff = wrap(angleOf(l, p) - POSE[l.part].deg), tol = POSE[l.part].tol * k;
-    locked[l.id] = Math.abs(diff) <= tol * (locked[l.id] ? 1.25 : 1); // slack once locked, so it doesn't flicker
-    out.push({l, diff, ok: locked[l.id], bad: Math.abs(diff) / tol});
+const GOAL = Object.fromEntries(Object.entries(POSE).map(([k, v]) => [k, v.deg]));
+function angleOf(l, p) {
+  if (l.id === 'level') return Math.atan2(p[12].y - p[11].y, p[11].x - p[12].x) / DEG;
+  if (l.id === 'torso') { const h = mid(p[23], p[24]), s = mid(p[11], p[12]); return Math.atan2(h.y - s.y, s.x - h.x) / DEG; }
+  const dx = l.side * (p[l.b].x - p[l.a].x), dy = p[l.b].y - p[l.a].y;
+  return Math.atan2(l.leg ? dy : -dy, dx) / DEG;
+}
+
+/* ---------- Voice, sound, cues ---------- */
+let audio, said = '', saidAt = 0, shown = '', shownAt = 0;
+function speak(t) { if (set.voice !== '1' || !window.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); }
+function beep(f, d = .09, vol = .22) {
+  if (!audio) return; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(); o.stop(t + d);
+}
+function cue(t, now, urgent, voice = t) {
+  if (t !== shown) {
+    if (!urgent && shown && now - shownAt < 350) return; // let each cue be read
+    shown = t; shownAt = now;
+    for (const old of $('cueBox').children) { if (old.gone) continue; old.gone = 1; anim(old, [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(-.35em)'}], 120).onfinish = () => old.remove(); }
+    if (t) { const el = document.createElement('div'); el.className = 'cue'; el.textContent = t; $('cueBox').append(el); anim(el, [{opacity: 0, transform: 'translateY(.4em) scale(.96)'}, {opacity: 1, transform: 'none'}], 220); }
   }
-  return out;
-}
-const score = res => Math.round(100 * res.reduce((s, r) => s + Math.max(0, 1 - Math.abs(r.diff) / 45), 0) / res.length);
-
-/* ---------- Drawing ---------- */
-function line(c, a, b, w, col, dash) { c.setLineDash(dash || []); c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
-function wire(c, p, u, ok, full) {
-  c.lineCap = c.lineJoin = 'round';
-  const col = id => ok[id] ? '#4fe08a' : '#fff4e6';
-  const segs = [[p[11], p[12], 'torso'], [p[11], p[23], 'torso'], [p[12], p[24], 'torso'], [p[23], p[24], 'torso']];
-  for (const l of LIMBS) if (full || !l.leg) segs.push([p[l.a], p[l.b], l.id]);
-  for (const [a, b] of segs) line(c, a, b, u * .13, '#0008');
-  for (const [a, b, id] of segs) line(c, a, b, u * .08, col(id));
-  const neck = mid(p[11], p[12]), r = u * .2;
-  c.lineWidth = u * .06; c.strokeStyle = col('torso'); c.beginPath(); c.arc(neck.x, neck.y - u * .42, r, 0, 7); c.stroke();
-}
-function mine(c, p, u) {
-  for (const l of limbs()) line(c, p[l.a], p[l.b], u * .025, '#ffc247');
-  c.fillStyle = '#ffc247';
-  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, ...(upper() ? [] : [25, 26, 27, 28])]) { c.beginPath(); c.arc(p[i].x, p[i].y, u * .035, 0, 7); c.fill(); }
+  if (voice && (urgent ? voice !== said : now - shownAt > 700 && now - saidAt > (voice === said ? 6000 : 2200))) { said = voice; saidAt = now; speak(voice); }
 }
 
-/* ---------- Voice and sound ---------- */
-let audio, said = '', saidAt = 0, pending = '', pendingAt = 0;
-function speak(t) {
-  if ($('voice').value !== '1' || !window.speechSynthesis) return;
-  speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t));
-}
-function cue(t, now, urgent) {
-  $('cue').textContent = t;
-  if (t !== pending) { pending = t; pendingAt = now; }
-  // Speak only once a cue has stayed put for a moment, and don't nag
-  if (urgent ? t !== said : now - pendingAt > 700 && now - saidAt > (t === said ? 6000 : 2200)) { said = t; saidAt = now; speak(t); }
-}
-function beep(f, d = .09) {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain();
-  o.frequency.value = f; g.gain.setValueAtTime(.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
-  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
-}
+/* ---------- Live state ---------- */
+let state = 'idle', detector, stream, facing = 'user', wake, raf = 0, lastFrame = -1, lastRaf = 0, lastDet = 0;
+let pts = {}, vis = {}, raw = null, S = 0, top = null, lastSeen = 0, tier = 0, wantTier = 0, wantAt = 0, locked = {}, holdMs = 0, missMs = 0, tickAt = 0, meterKey = '';
+let ghost = spring(), tierA = [spring(1), spring(), spring()], lockA = {}, pops = [];
+function reset() { pts = {}; vis = {}; raw = null; top = null; S = 0; tier = wantTier = 0; locked = {}; lockA = {}; pops = []; ghost = spring(); meterKey = ''; said = ''; $('meter').replaceChildren(); noHold(); }
+function noHold() { holdMs = missMs = 0; edge(0); }
+function edge(f) { $('edgeR').style.strokeDashoffset = 1 - f; $('edge').style.opacity = f ? 1 : 0; }
 
-/* ---------- Main loop ---------- */
-function loop() {
-  raf = requestAnimationFrame(loop);
-  if (state !== 'measure' && state !== 'pose' || cam.readyState < 2 || cam.currentTime === lastTime) return;
-  lastTime = cam.currentTime;
-  const now = performance.now(), dt = Math.min(200, now - lastT); lastT = now;
-  const W = cam.videoWidth, H = cam.videoHeight;
-  if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
-  let raw;
-  try { raw = detector.detectForVideo(cam, now).landmarks[0]; } catch (e) { stop(); return fail('The pose tracker stopped: ' + e.message); }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (facing === 'user') ctx.setTransform(-1, 0, 0, 1, W, 0);
-  ctx.drawImage(cam, 0, 0, W, H);
-
-  const need = [11, 12, 13, 14, 15, 16, 23, 24, ...(upper() ? [] : [25, 26, 27, 28])];
-  const seen = raw && need.every(i => raw[i].visibility > .5 && raw[i].x > 0 && raw[i].x < 1 && raw[i].y > 0 && raw[i].y < 1);
-  if (!seen) {
-    if (now - lastSeen > 400) { smooth = null; resetHold(); cue(raw ? (upper() ? 'Get your arms and hips in frame' : 'Step back until I can see your whole body') : 'Step into frame', now); }
-    return;
+function detect(now) {
+  const W = cam.videoWidth, H = cam.videoHeight, dt = Math.min(200, now - lastDet); lastDet = now;
+  raw = detector.detectForVideo(cam, now).landmarks[0];
+  for (const i of [...ARMS, ...HIPS, ...LEGS]) {
+    const r = raw && raw[i], was = vis[i];
+    vis[i] = !!r && r.visibility > (was ? .4 : .6) && r.x > 0 && r.x < 1 && r.y > 0 && r.y < 1;
+    if (!vis[i]) { if (!r) delete pts[i]; if (r) pts[i] = {x: r.x * W, y: r.y * H}; continue; }
+    const k = was && pts[i] ? 1 - Math.exp(-dt / 55) : 1, o = pts[i] || {x: 0, y: 0};
+    pts[i] = {x: o.x + (r.x * W - o.x) * k, y: o.y + (r.y * H - o.y) * k};
   }
+  if (!vis[11] || !vis[12]) { if (now - lastSeen > 400) { noHold(); locked = {}; top = null; cue('Step into frame', now); } return; }
   lastSeen = now;
-  const k = smooth ? 1 - Math.exp(-dt / 70) : 1, next = {};
-  for (const i of need) { const x = raw[i].x * W, y = raw[i].y * H; next[i] = smooth ? {x: smooth[i].x + (x - smooth[i].x) * k, y: smooth[i].y + (y - smooth[i].y) * k} : {x, y}; }
-  smooth = next;
-  const p = smooth, hips = mid(p[23], p[24]), torso = dist(hips, mid(p[11], p[12]));
-  if (p[11].x < p[12].x) { resetHold(); return cue('Turn to face the camera', now); }
+  if (pts[11].x < pts[12].x) { noHold(); locked = {}; top = null; return cue('Turn to face the camera', now); }
+  const s = dist(pts[11], pts[12]), m = mid(pts[11], pts[12]), k = top ? 1 - Math.exp(-dt / 90) : 1;
+  S = S ? S + (s - S) * (top ? 1 - Math.exp(-dt / 350) : 1) : s; top = top ? {x: top.x + (m.x - top.x) * k, y: top.y + (m.y - top.y) * k} : m;
+  learn(pts, vis, s, raw);
 
-  if (state === 'measure') return measure(p, torso, now);
+  // How much of you can I see? Must stay true for a moment, and never changes during a hold
+  const see = HIPS.every(i => vis[i]) ? LEGS.every(i => vis[i]) ? 2 : 1 : 0;
+  if (see !== wantTier) { wantTier = see; wantAt = now; }
+  if (wantTier !== tier && !holdMs && now - wantAt > 450) tier = wantTier;
 
-  const res = check(p), ok = {};
-  for (const r of res) ok[r.l.id] = r.ok;
-  wire(ctx, target(hips, torso, body), torso, ok, !upper());
-  mine(ctx, p, torso);
-
-  const goal = +$('hold').value * 1000, all = res.every(r => r.ok);
-  if (all) {
-    const before = Math.ceil((goal - holdMs) / 1000);
-    if (!holdMs) beep(660);
-    holdMs += dt; missMs = 0;
-    if (Math.ceil((goal - holdMs) / 1000) !== before && holdMs < goal) beep(660);
-    cue('Hold it', now, true);
-    if (holdMs >= goal) return capture(score(res));
-  } else {
-    missMs += dt;
-    if (missMs > 300) { // forgive a brief wobble
-      resetHold();
-      const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a);
-      cue(w.diff < 0 ? w.l.lo : w.l.hi, now);
-    }
+  const goal = pose(top, S, body, GOAL), outL = goal[13].x > W * .99, outR = goal[14].x < W * .01;
+  const need = [...ARMS, ...(tier ? HIPS : []), ...(tier > 1 ? LEGS : [])];
+  if (!need.every(i => vis[i])) {
+    if (holdMs && (missMs += dt) < 300) return;
+    noHold(); locked = {}; meter([]);
+    if (outL && outR || goal[15].y < 0 && top.y > H * .3) return cue('Step back a little', now);
+    if (outL || outR) return cue(`Move to your ${outL ? 'right' : 'left'}`, now);
+    if (goal[15].y < 0) return cue('Tilt the camera up', now);
+    if (!tier && top.y > H * .62) return cue('Tilt the camera down', now);
+    return cue('Bring your arms up', now);
   }
-  $('ring').hidden = false;
-  $('ring').style.setProperty('--p', 100 * holdMs / goal);
-  $('ringNum').textContent = holdMs ? Math.max(1, Math.ceil((goal - holdMs) / 1000)) : res.filter(r => r.ok).length + '/' + res.length;
-}
-function resetHold() { holdMs = 0; missMs = 0; $('ring').hidden = true; }
 
-function measure(p, torso, now) {
-  mine(ctx, p, torso);
-  const out = LIMBS.filter(l => !l.leg).every(l => Math.abs(wrap(angleOf(l, p))) < 20);
-  if (!out) { samples = []; return cue('Hold your arms straight out to the sides', now); }
-  cue('Stay there, measuring', now, true);
-  const len = (a, b, c, d) => (dist(p[a], p[b]) + dist(p[c], p[d])) / 2 / torso;
-  samples.push({t: now, upperArm: len(11, 13, 12, 14), forearm: len(13, 15, 14, 16), shoulder: dist(p[11], p[12]) / 2 / torso, hip: dist(p[23], p[24]) / 2 / torso,
-    thigh: upper() ? null : len(23, 25, 24, 26), shin: upper() ? null : len(25, 27, 26, 28)});
-  if (now - samples[0].t < 1500 || samples.length < 8) return;
-  const med = k => { const v = samples.map(s => s[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  const old = body || DEFAULT_BODY; body = {};
-  for (const k in DEFAULT_BODY) body[k] = med(k) || old[k];
-  body.legs = !upper() || !!old.legs;
-  store('body', body);
-  samples = []; beep(880, .2); state = 'pose';
-  cue('Got it. Now hit your front double biceps', now, true); pendingAt = now + 2500;
+  const tol = +set.tol, res = CHECKS.filter(l => l.tier <= tier).map(l => {
+    const diff = wrap(angleOf(l, pts) - POSE[l.part].deg), t = POSE[l.part].tol * tol, was = locked[l.id];
+    const ok = locked[l.id] = Math.abs(diff) <= t * (was ? 1.25 : 1); // slack once locked, so it doesn't flicker
+    if (ok && !was && l.b) pops.push({i: l.b, t: now});
+    return {l, diff, ok, was, bad: Math.abs(diff) / t};
+  });
+  // Coach from the shoulder outward: a fist can't be right until its elbow is
+  for (const r of res) if (r.l.part === 'forearm' && !locked[r.l.id.replace('Fore', 'Upper')]) r.bad *= .3;
+  const n = res.filter(r => r.ok).length;
+  if (res.some(r => r.ok && !r.was) && now - tickAt > 220 && n < res.length) { tickAt = now; beep(420 + 60 * n, .06, .12); }
+  meter(res);
+
+  const full = +set.hold * 1000;
+  if (n === res.length) {
+    if (!holdMs) { beep(784, .12); navigator.vibrate?.(20); }
+    const a = Math.ceil((full - holdMs) / 1000); holdMs += dt; missMs = 0;
+    const b = Math.ceil((full - holdMs) / 1000); if (b !== a && b > 0) beep(784, .09);
+    cue(`Hold ${Math.max(1, b)}`, now, true, 'Hold'); edge(Math.min(1, holdMs / full));
+    if (holdMs >= full) capture(Math.round(100 * res.reduce((s, r) => s + Math.max(0, 1 - Math.abs(r.diff) / 45), 0) / res.length));
+  } else if (!holdMs || (missMs += dt) > 300) { // forgive a brief wobble
+    noHold(); const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a); 
+    const hanging = res.filter(r => r.l.part === 'upperArm').every(r => r.diff < -35);
+    cue(hanging ? 'Bring your arms up' : w.diff < 0 ? w.l.lo : w.l.hi, now);
+  }
 }
+function meter(res) {
+  const key = res.length ? 't' + tier : ''; $('meter').style.opacity = key ? 1 : 0;
+  if (!key) return;
+  if (key !== meterKey) { meterKey = key; $('meter').replaceChildren(...res.map(() => document.createElement('i')), Object.assign(document.createElement('span'), {id: 'frame', textContent: TIERS[tier]})); }
+  res.forEach((r, i) => $('meter').children[i].className = r.ok ? 'on' : '');
+}
+
+/* ---------- Live drawing: runs every screen refresh, faster than the tracker ---------- */
+function loop(now) {
+  raf = requestAnimationFrame(loop);
+  if (state !== 'pose' || cam.readyState < 2) return;
+  const dt = Math.min(.05, (now - lastRaf) / 1000 || .016); lastRaf = now;
+  if (cam.currentTime !== lastFrame) {
+    lastFrame = cam.currentTime;
+    if (view.width !== cam.videoWidth || view.height !== cam.videoHeight) { view.width = cam.videoWidth; view.height = cam.videoHeight; }
+    try { detect(performance.now()); } catch (e) { stop(); return fail('The pose tracker stopped: ' + e.message); }
+    if (state !== 'pose') return;
+  }
+  frame(); 
+  step(ghost, top ? 1 : 0, dt); tierA.forEach((a, i) => step(a, i <= tier ? 1 : 0, dt));
+  if (!S || ghost.x < .01) return;
+  if (top) loop.goal = pose(top, S, body, GOAL);
+  const g = loop.goal, segs = [[11, 12, 'level', 0], [11, 23, 'torso', 1], [12, 24, 'torso', 1], [23, 24, 'torso', 1], ...CHECKS.filter(l => l.b).map(l => [l.a, l.b, l.id, l.tier])];
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const pass of [0, 1, 2]) for (const [a, b, id, t] of segs) {
+    const L = lockA[id] ??= spring(), al = clamp(ghost.x * tierA[t].x, 0, 1), on = clamp(L.x, 0, 1);
+    if (al < .02) continue;
+    const mix = (u, v) => Math.round(u + (v - u) * on), rgb = `${mix(255, 53)},${mix(248, 232)},${mix(239, 136)}`;
+    ctx.lineWidth = S * (pass === 0 ? .2 * (1 + .25 * (L.x - on)) : pass === 1 ? .085 : .05 + .015 * L.x);
+    ctx.strokeStyle = pass === 0 ? `rgba(${rgb},${al * (.2 + .2 * on)})` : pass === 1 ? `rgba(23,17,15,${al * .4})` : `rgba(${rgb},${al})`;
+    ctx.beginPath(); ctx.moveTo(g[a].x, g[a].y); ctx.lineTo(g[b].x, g[b].y); ctx.stroke();
+  }
+  for (const id in lockA) step(lockA[id], locked[id] ? 1 : 0, dt, 420, 22);
+  // Your joints
+  ctx.lineWidth = S * .018; ctx.strokeStyle = '#ffc233';
+  for (const l of CHECKS) if (l.b && l.tier <= tier && vis[l.a] && vis[l.b]) { ctx.beginPath(); ctx.moveTo(pts[l.a].x, pts[l.a].y); ctx.lineTo(pts[l.b].x, pts[l.b].y); ctx.stroke(); }
+  ctx.fillStyle = '#ffc233';
+  for (const i of [...ARMS, ...(tier ? HIPS : []), ...(tier > 1 ? LEGS : [])]) if (vis[i]) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, S * .035, 0, 7); ctx.fill(); }
+  // A ripple where a limb locks in
+  const t = performance.now(); pops = pops.filter(o => t - o.t < 420);
+  if (!calm) for (const o of pops) { const f = (t - o.t) / 420, e = 1 - (1 - f) ** 3; ctx.lineWidth = S * .05 * (1 - f); ctx.strokeStyle = `rgba(53,232,136,${1 - f})`; ctx.beginPath(); ctx.arc(g[o.i].x, g[o.i].y, S * (.08 + .32 * e), 0, 7); ctx.stroke(); }
+}
+function frame() { ctx.setTransform(facing === 'user' ? -1 : 1, 0, 0, 1, facing === 'user' ? view.width : 0, 0); ctx.drawImage(cam, 0, 0, view.width, view.height); }
 
 /* ---------- Photos (IndexedDB, falls back to memory) ---------- */
+let shots = [], best = {}, sel = null, timer = 0, fillA;
 const db = new Promise(r => { try { const q = indexedDB.open('posing', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots', {keyPath: 'id'}); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
 async function tx(mode, fn) { const d = await db; if (!d) return; return new Promise(r => { const t = d.transaction('shots', mode), q = fn(t.objectStore('shots')); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => r(null); }); }
-const ready = tx('readonly', s => s.getAll()).then(a => { shots = a || []; shots.forEach(s => s.url = URL.createObjectURL(s.blob)); best = load('best'); });
+const ready = tx('readonly', s => s.getAll()).then(a => {
+  shots = a || []; const b = load('best'), old = load('area') === 'upper' ? 1 : 2; // photos from the first version had no framing saved
+  for (const s of shots) { s.tier ??= old; s.url = URL.createObjectURL(s.blob); }
+  best = b && typeof b === 'object' ? b : b ? {[old]: b} : {};
+});
+const newest = () => shots.at(-1);
 
 async function capture(pct) {
-  state = 'saving'; resetHold();
-  // Clean frame, no wireframe
-  ctx.drawImage(cam, 0, 0, view.width, view.height);
-  $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
-  beep(1046, .3); speak('Got it. ' + pct + ' percent match'); said = '';
-  const blob = await new Promise(r => view.toBlob(r, 'image/jpeg', .92));
-  const s = {id: Date.now(), pct, blob};
-  const saved = await tx('readwrite', o => o.put(s));
-  s.url = URL.createObjectURL(blob); shots.push(s);
-  if (!shots.some(x => x.id === best)) { best = s.id; store('best', best); }
-  if (state !== 'saving') return; // stopped while saving
-  review(s, true, saved == null);
+  state = 'saving'; const t = tier; frame();
+  anim($('flash'), [{opacity: .95}, {opacity: 0}], 320, 'ease-out'); beep(1046, .3); navigator.vibrate?.(40); speak(`Got it. ${pct} percent`);
+  const blob = await new Promise(r => view.toBlob(r, 'image/jpeg', .92)), s = {id: Date.now(), pct, blob, tier: t};
+  const saved = tx('readwrite', o => o.put(s)); await ready;
+  shots.push({...s, url: URL.createObjectURL(blob)});
+  if (!shots.some(x => x.id === best[t])) { best[t] = s.id; store('best', best); }
+  store('body2', body);
+  if (state !== 'saving') return;
+  noHold(); review(newest(), true, (await saved) == null);
 }
-function review(s, auto, unsaved) {
-  sel = s ? s.id : null; state = 'review'; $('review').hidden = false; clearInterval(reviewTimer);
-  draw(unsaved);
-  $('next').textContent = stream ? 'Go again' : 'Start camera';
-  if (!auto) return;
-  let n = REVIEW_SECONDS; const tick = () => { $('next').textContent = `Go again (${n})`; if (n-- <= 0) resume(); };
-  tick(); reviewTimer = setInterval(tick, 1000);
+async function review(s, fresh, unsaved) {
+  sel = s ? s.id : null; state = 'review'; hush(); draw(unsaved); $('review').scrollTop = 0; $('review').hidden = false;
+  if (!fresh) { anim($('review'), [{transform: 'translateY(100%)'}, {transform: 'none'}], 340, glide); return; }
+  // The photo you just took flies from the camera into its slot
+  const im = $('imgShot'); $('review').style.opacity = 0; await im.decode().catch(() => {}); $('review').style.opacity = '';
+  const a = view.getBoundingClientRect(), b = im.getBoundingClientRect(), k = Math.min(a.width / view.width, a.height / view.height) * view.width / b.width;
+  im.style.position = 'relative'; im.style.zIndex = 2;
+  anim(im, [{transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${k})`}, {transform: 'none'}], 420, glide);
+  for (const el of [$('rTop'), $('figBest'), $('strip'), $('acts')]) anim(el, [{opacity: 0}, {opacity: 1}], 200, 'ease-out', {delay: calm ? 0 : 180, fill: 'backwards'});
+  const t0 = performance.now(), up = n => { const f = calm ? 1 : clamp((n - t0 - 180) / 520, 0, 1); if (sel === s.id) score(Math.round(s.pct * (1 - (1 - f) ** 3))); if (f < 1) requestAnimationFrame(up); }; up(t0);
+  let n = REVIEW_SECONDS; $('nextT').textContent = `Go again in ${n}`;
+  fillA = $('fill').animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: n * 1000, fill: 'forwards'});
+  timer = setInterval(() => { if (--n <= 0) return resume(); $('nextT').textContent = `Go again in ${n}`; }, 1000);
 }
+function score(n) { $('score').innerHTML = n + '<small>%</small>'; }
 function draw(unsaved) {
-  const s = shots.find(x => x.id === sel), b = shots.find(x => x.id === best);
+  const s = shots.find(x => x.id === sel), b = s && shots.find(x => x.id === best[s.tier]), isBest = s && s === b;
   const when = x => new Date(x.id).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-  $('rTitle').textContent = !s ? 'No shots yet' : unsaved ? s.pct + '% match (not saved after you close this)' : s.pct + '% match';
-  $('pair').hidden = !s;
-  for (const id of ['makeBest', 'save', 'del']) $(id).hidden = !s;
+  for (const id of ['pair', 'rTop', 'shotActs']) $(id).hidden = !s; $('empty').hidden = !!s;
   if (s) {
-    $('imgShot').src = s.url; $('capShot').textContent = `This shot, ${s.pct}%, ${when(s)}`;
-    $('imgBest').src = (b || s).url; $('capBest').textContent = `Your best, ${(b || s).pct}%, ${when(b || s)}`;
-    $('makeBest').hidden = s === b;
+    score(s.pct); $('rNote').innerHTML = `<b>${TIERS[s.tier]}</b>${when(s)}${unsaved ? '<br>Not saved. Download to keep it' : ''}`;
+    $('imgShot').src = s.url; $('capShot').textContent = s.pct + '%'; $('capName').textContent = isBest ? 'Your best' : 'This shot';
+    $('figBest').hidden = !b || isBest; $('pair').className = !b || isBest ? 'one' : '';
+    if (b && !isBest) { $('imgBest').src = b.url; $('capBest').textContent = b.pct + '%'; }
+    $('makeBest').hidden = isBest;
   }
+  $('strip').hidden = shots.length < 2;
   $('strip').replaceChildren(...[...shots].reverse().map(x => {
-    const el = document.createElement('button'), im = new Image(); im.src = x.url; im.alt = `${when(x)}, ${x.pct}%`;
-    el.append(im); el.className = x.id === best ? 'best' : ''; el.setAttribute('aria-pressed', x.id === sel);
-    el.onclick = () => { hush(); sel = x.id; draw(); }; return el;
+    const el = document.createElement('button'), im = new Image(); im.src = x.url; im.alt = `${TIERS[x.tier]}, ${x.pct}%, ${when(x)}`; el.append(im);
+    el.className = best[x.tier] === x.id ? 'best' : ''; el.setAttribute('aria-pressed', x.id === sel);
+    el.onclick = () => { hush(); if (sel === x.id) return; const l = $('strip').scrollLeft; sel = x.id; draw(); $('strip').scrollLeft = l; anim($('imgShot'), [{opacity: .3, transform: 'scale(.98)'}, {opacity: 1, transform: 'none'}], 200); }; return el;
   }));
 }
-function hush() { clearInterval(reviewTimer); $('next').textContent = stream ? 'Go again' : 'Start camera'; }
-function resume() {
-  clearInterval(reviewTimer); $('review').hidden = true;
-  if (!stream) { state = 'idle'; return start(); }
-  begin();
-}
-function begin() { smooth = null; locked = {}; said = ''; resetHold(); samples = []; state = body && (upper() || body.legs) ? 'pose' : 'measure'; }
+function hush() { clearInterval(timer); fillA?.cancel(); $('nextT').textContent = stream ? 'Go again' : 'Start posing'; }
+function hideReview() { hush(); const r = $('review'); if (r.hidden) return; anim(r, [{transform: 'none'}, {transform: 'translateY(100%)'}], 240, glide).onfinish = () => { if (state !== 'review') r.hidden = true; }; }
+function resume() { state = 'idle'; hideReview(); stream ? begin() : start(); }
+function begin() { reset(); state = 'pose'; peek(); }
 
 /* ---------- Camera and start-up ---------- */
-function fail(m) { $('err').textContent = m; $('err').hidden = false; $('intro').hidden = false; }
+let quiet = 0;
+function peek() { $('stage').classList.remove('quiet'); clearTimeout(quiet); quiet = setTimeout(() => $('stage').classList.add('quiet'), 3000); }
+$('stage').onclick = e => { if (e.target.closest('button') || $('stage').classList.contains('quiet')) peek(); else { clearTimeout(quiet); $('stage').classList.add('quiet'); } };
+function fail(m) { $('err').textContent = m; $('err').hidden = false; }
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}});
+  const phone = matchMedia('(pointer:coarse)').matches; // 4:3 can show more to each side on a phone
+  stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: facing, width: {ideal: phone ? 1440 : 1280}, height: {ideal: phone ? 1080 : 720}}});
   cam.srcObject = stream; await cam.play();
 }
+// Fetch the tracker while you're still on the home screen, so Start is quick
+let kit;
+const getKit = () => kit ??= Promise.all([import(LIB + '/vision_bundle.mjs'), fetch(MODEL).then(r => { if (!r.ok) throw Error('the pose tracker didn’t download'); return r.arrayBuffer(); }), fetch(LIB + '/wasm/vision_wasm_internal.wasm').then(r => r.arrayBuffer()).catch(() => {})]).catch(e => { kit = null; throw e; });
+if (!navigator.connection?.saveData) setTimeout(() => getKit().catch(() => {}), 600);
+
 async function start() {
-  const btn = $('start'); if (btn.disabled) return;
+  const btn = $('start'), say = t => $('startT').textContent = t; if (btn.disabled) return;
   btn.disabled = true; $('err').hidden = true;
-  $('intro').hidden = false;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
     if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // unlocks voice on iPhone
     if (!navigator.mediaDevices?.getUserMedia) throw {name: 'NoCam'};
-    btn.textContent = 'Opening camera…'; await openCam();
+    say('Opening camera…'); await openCam();
     if (!detector) {
-      btn.textContent = 'Loading pose tracker…';
-      const {FilesetResolver, PoseLandmarker} = await import(LIB + '/vision_bundle.mjs');
-      const files = await FilesetResolver.forVisionTasks(LIB + '/wasm');
-      const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: 'VIDEO', numPoses: 1});
+      say('Loading tracker…');
+      const [{FilesetResolver, PoseLandmarker}, model] = await getKit(), files = await FilesetResolver.forVisionTasks(LIB + '/wasm');
+      const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetBuffer: new Uint8Array(model.slice(0)), delegate}, runningMode: 'VIDEO', numPoses: 1});
       detector = await make('GPU').catch(() => make('CPU'));
     }
     navigator.wakeLock?.request('screen').then(w => wake = w, () => {});
-    $('intro').hidden = true; begin(); cancelAnimationFrame(raf); loop();
+    shown = ''; $('cueBox').replaceChildren(); begin(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); $('home').classList.add('up');
   } catch (e) {
     stop();
-    fail(e.name === 'NotAllowedError' ? 'Camera access is blocked. Allow it for this page in your browser, then try again.'
+    fail(e.name === 'NotAllowedError' ? 'Camera access is blocked. Allow it for this page in your browser settings, then try again.'
       : e.name === 'NotFoundError' ? 'No camera found. Connect one and try again.'
-      : e.name === 'NoCam' ? 'This browser won’t give this page a camera. Open the file in Chrome on a computer, or put it on an https web address.'
-      : 'Couldn’t start: ' + (e.message || 'the pose tracker didn’t load. Check your internet connection.'));
+      : e.name === 'NoCam' ? 'This browser won’t share its camera here. Open the link in Safari or Chrome.'
+      : `Couldn’t start: ${e.message || 'the pose tracker didn’t load'}. Check your connection and try again.`);
   }
-  btn.disabled = false; btn.textContent = 'Start camera';
+  btn.disabled = false; say('Start posing');
 }
 function stop() {
-  cancelAnimationFrame(raf); state = 'idle'; stream?.getTracks().forEach(t => t.stop()); stream = null;
-  window.speechSynthesis?.cancel(); wake?.release().catch(() => {}); wake = null; clearInterval(reviewTimer);
-  resetHold(); $('review').hidden = true; $('intro').hidden = false;
+  state = 'idle'; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); stream = null; window.speechSynthesis?.cancel();
+  wake?.release().catch(() => {}); wake = null; store('body2', body); noHold(); hideReview(); $('home').classList.remove('up'); figStart();
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stream) navigator.wakeLock?.request('screen').then(w => wake = w, () => {}); });
 
-$('start').onclick = start;
-$('stop').onclick = $('home').onclick = stop;
-$('again').onclick = () => { begin(); state = 'measure'; };
-$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); begin(); } catch { stop(); fail('Couldn’t switch cameras.'); } };
-$('shots').onclick = $('shots2').onclick = async () => { await ready; review(shots.at(-1)); };
-$('next').onclick = resume;
-$('makeBest').onclick = () => { hush(); best = sel; store('best', best); draw(); };
+$('start').onclick = start; $('stop').onclick = $('toHome').onclick = stop; $('next').onclick = resume;
+$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { state = 'idle'; await openCam(); begin(); } catch { stop(); fail('Couldn’t switch cameras.'); } };
+$('shots').onclick = $('shots2').onclick = async () => { await ready; review(newest()); };
+$('makeBest').onclick = () => { hush(); best[shots.find(x => x.id === sel).tier] = sel; store('best', best); draw(); };
 $('save').onclick = () => { hush(); const s = shots.find(x => x.id === sel), a = document.createElement('a'); a.href = s.url; a.download = `front-double-biceps-${s.id}.jpg`; a.click(); };
 let armed = 0;
 $('del').onclick = async () => {
-  hush();
-  if (armed !== sel) { armed = sel; $('del').textContent = 'Tap again to delete'; setTimeout(() => { armed = 0; $('del').textContent = 'Delete'; }, 3000); return; }
-  const id = sel; armed = 0; $('del').textContent = 'Delete';
-  await tx('readwrite', o => o.delete(id)); shots = shots.filter(x => x.id !== id);
-  if (best === id) { best = shots.length ? shots.reduce((a, b) => b.pct > a.pct ? b : a).id : null; store('best', best); }
-  sel = shots.at(-1)?.id ?? null; draw();
+  hush(); const id = sel, s = shots.find(x => x.id === id);
+  if (armed !== id) { armed = id; $('del').textContent = 'Tap again'; setTimeout(() => { armed = 0; $('del').textContent = 'Delete'; }, 3000); return; }
+  armed = 0; $('del').textContent = 'Delete'; await tx('readwrite', o => o.delete(id)); shots = shots.filter(x => x.id !== id);
+  if (best[s.tier] === id) { const same = shots.filter(x => x.tier === s.tier); if (same.length) best[s.tier] = same.reduce((a, b) => b.pct > a.pct ? b : a).id; else delete best[s.tier]; store('best', best); }
+  sel = newest()?.id ?? null; draw();
 };
-for (const id of ['tol', 'hold', 'area', 'voice']) { const v = load(id); if (v) $(id).value = v; $(id).onchange = () => store(id, $(id).value); }
 
-const d = $('demo').getContext('2d'), demoTarget = target({x: 320, y: 345}, 185, DEFAULT_BODY);
-wire(d, demoTarget, 185, {leftUpper: 1, leftFore: 1, rightUpper: 1, rightFore: 1}, true);
+/* ---------- Home figure: spring-driven, tap it to flex ---------- */
+const fig = $('fig'), f2 = fig.getContext('2d'), REST = {upperArm: -62, forearm: -80, thigh: 82, shin: 87};
+const J = {upperArm: spring(-62), forearm: spring(-80), flex: spring(), lift: spring()};
+let figRaf = 0, figT = 0, flexing = false, flexAt = 0;
+function figStart() { cancelAnimationFrame(figRaf); figT = performance.now(); flexAt = figT + 500; flexing = false; figRaf = requestAnimationFrame(drawFig); }
+$('figBox').onclick = () => { flexing = !flexing; flexAt = performance.now() + (flexing ? 2600 : 1400); };
+function drawFig(now) {
+  if ($('home').classList.contains('up') && now - figT > 0 && state === 'pose') return; // camera is up, save the battery
+  figRaf = calm ? 0 : requestAnimationFrame(drawFig);
+  const dt = clamp((now - figT) / 1000, .001, .05), c = f2, r = fig.getBoundingClientRect(), q = Math.min(devicePixelRatio, 2); figT = now;
+  if (fig.width !== Math.round(r.width * q) || fig.height !== Math.round(r.height * q)) { fig.width = r.width * q; fig.height = r.height * q; }
+  if (now > flexAt) { flexing = !flexing; flexAt = now + (flexing ? 2800 : 1300); }
+  const on = calm || flexing, A = {...REST};
+  if (calm) { J.upperArm.x = POSE.upperArm.deg; J.forearm.x = POSE.forearm.deg; J.flex.x = 1; }
+  // Elbows lead, fists follow through, then the squeeze
+  A.upperArm = step(J.upperArm, on ? POSE.upperArm.deg : REST.upperArm, dt, 95, 14);
+  A.forearm = step(J.forearm, on && J.upperArm.x > -35 ? POSE.forearm.deg : on ? -40 : REST.forearm, dt, 105, 13.5);
+  const fx = step(J.flex, on && J.forearm.x > 70 ? 1 : 0, dt, 190, 15), breath = calm ? 0 : Math.sin(now / 900) * .008;
+  const W = r.width, H = r.height, S = Math.min(W * .295, H * .335), top = {x: W / 2, y: Math.max(H * .3, S * 1.02) - breath * S * 1.5};
+  const p = pose(top, S, {upperArm: .84, forearm: .74, thigh: 1.25, shin: 1.1, torso: 1.42, hip: .24}, A);
+  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = 'round';
+  const paint = (fill = '#fff8ef') => { c.lineWidth = S * .045; c.strokeStyle = '#cf231b'; c.stroke(); c.fillStyle = fill; c.fill(); };
+  const limb = (a, b, r1, r2) => { const t = Math.atan2(b.y - a.y, b.x - a.x); c.beginPath(); c.arc(a.x, a.y, r1 * S, t + Math.PI / 2, t - Math.PI / 2); c.arc(b.x, b.y, r2 * S, t - Math.PI / 2, t + Math.PI / 2); c.closePath(); paint(); };
+  const X = v => top.x + v * S, Y = v => top.y + v * S;
+  for (const [, , , , , hip, kn, an] of SIDES) { limb(p[kn], p[an], .17, .09); limb(p[hip], p[kn], .27, .16); }
+  const lat = .56 + .07 * fx + breath, waist = .335 - .02 * fx; // V-taper opens as the pose lands
+  c.beginPath(); c.moveTo(X(-.17), Y(-.3)); c.quadraticCurveTo(X(-.2), Y(-.17), X(-.5), Y(-.13)); c.bezierCurveTo(X(-lat - .06), Y(.3), X(-lat + .02), Y(.6), X(-waist), Y(1.12)); c.quadraticCurveTo(X(-.35), Y(1.3), X(-.42), Y(1.5));
+  c.lineTo(X(.42), Y(1.5)); c.quadraticCurveTo(X(.35), Y(1.3), X(waist), Y(1.12)); c.bezierCurveTo(X(lat - .02), Y(.6), X(lat + .06), Y(.3), X(.5), Y(-.13)); c.quadraticCurveTo(X(.2), Y(-.17), X(.17), Y(-.3)); c.closePath(); paint();
+  c.lineWidth = S * .03; c.strokeStyle = '#cf231b'; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(X(0), Y(.02)); c.lineTo(X(0), Y(1.12)); c.stroke();
+  for (const s of [1, -1]) { c.beginPath(); c.moveTo(X(0), Y(.44)); c.quadraticCurveTo(X(s * .3), Y(.56), X(s * .46), Y(.3)); c.stroke(); for (const y of [.68, .88]) { c.beginPath(); c.moveTo(X(s * .05), Y(y)); c.lineTo(X(s * .19), Y(y - .02)); c.stroke(); } }
+  c.beginPath(); c.moveTo(X(-.4), Y(1.3)); c.quadraticCurveTo(X(0), Y(1.4), X(.4), Y(1.3)); c.lineTo(X(.47), Y(1.53)); c.quadraticCurveTo(X(.16), Y(1.58), X(.06), Y(1.8)); c.lineTo(X(-.06), Y(1.8)); c.quadraticCurveTo(X(-.16), Y(1.58), X(-.47), Y(1.53)); c.closePath(); paint('#17110f');
+  for (const [, s, sh, el, wr] of SIDES) {
+    limb(p[el], p[wr], .135, .08); c.beginPath(); c.arc(p[wr].x, p[wr].y, S * .115, 0, 7); paint();
+    const t = Math.atan2(p[el].y - p[sh].y, p[el].x - p[sh].x), m = {x: p[sh].x + (p[el].x - p[sh].x) * .56, y: p[sh].y + (p[el].y - p[sh].y) * .56}, n = {x: Math.sin(t) * s, y: -Math.cos(t) * s};
+    if (fx > .02) { c.beginPath(); c.ellipse(m.x + n.x * S * .1 * fx, m.y + n.y * S * .1 * fx, S * .25, Math.max(.01, S * (.12 + .07 * fx)), t, 0, 7); paint(); }
+    limb(p[sh], p[el], .19, .13); c.beginPath(); c.arc(p[sh].x + s * S * .02, p[sh].y + S * .02, S * (.225 + .012 * fx), 0, 7); paint();
+  }
+  c.beginPath(); c.ellipse(X(0), Y(-.56), S * .205, S * .27, 0, 0, 7); paint();
+}
+figStart(); addEventListener('resize', () => { if (calm) requestAnimationFrame(drawFig); });
+document.fonts?.ready.then(() => { if (calm) requestAnimationFrame(drawFig); });
 }
 </script>
 </body>
