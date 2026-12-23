@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Posing coach</title>
+<style>
+:root{color-scheme:dark;--bg:#2b0d14;--deep:#1a070c;--ink:#fff4e6;--dim:#d9b9ae;--gold:#ffc247;--lock:#4fe08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+h1,h2,.cue,.num{font-family:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,select{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:0;padding:8px 16px;background:#54202b;color:var(--ink);cursor:pointer}
+button.go{background:var(--gold);color:#2b0d14}
+button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;background:var(--deep)}
+#view{width:100%;height:100%;object-fit:contain;display:block}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:16px}
+.cue{font-size:clamp(34px,7vw,96px);text-align:center;text-shadow:0 2px 14px #000,0 0 4px #000;text-wrap:balance}
+#bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
+#ring{position:absolute;right:16px;top:50%;translate:0 -50%;width:clamp(84px,14vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--lock) calc(var(--p,0)*1%),#0009 0)}
+#ring .num{display:grid;place-items:center;width:78%;aspect-ratio:1;border-radius:50%;background:var(--deep);font-size:clamp(24px,4vw,48px)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:f .5s}
+@keyframes f{from{opacity:.9}to{opacity:0}}
+.panel{position:fixed;inset:0;background:var(--bg);overflow:auto}
+.wrap{max-width:1120px;margin:auto;padding:24px 16px;min-height:100%}
+#intro .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:center}
+#demo{width:100%;max-height:64vh;object-fit:contain}
+h1{font-size:clamp(40px,7vw,68px)}h2{font-size:32px}
+ol{padding-left:22px}li{margin:6px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+label{display:grid;gap:4px;font-size:15px;color:var(--dim)}
+#err{background:#fff4e6;color:#5c0d16;border-radius:8px;padding:12px;margin-top:14px}
+.small{font-size:15px;color:var(--dim)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+figure{margin:0}figure img{width:100%;max-height:60vh;object-fit:contain;background:var(--deep);display:block;border-radius:8px}
+figcaption{padding-top:6px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#strip{display:flex;gap:8px;overflow-x:auto;padding:14px 3px}
+#strip button{flex:none;padding:0;background:none;border:3px solid transparent;border-radius:8px;overflow:hidden}
+#strip button[aria-pressed=true]{border-color:var(--ink)}
+#strip button.best{border-color:var(--gold)}
+#strip img{height:96px;display:block}
+/* Wide screens: keep text and buttons off your body */
+@media(min-aspect-ratio:5/4){#hud{width:29%}.cue{text-align:left;font-size:clamp(30px,5.4vw,100px)}#bar{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){#flash.on{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud">
+    <div class="cue" id="cue" aria-live="off"></div>
+    <div id="bar">
+      <button id="stop">Stop</button>
+      <button id="again">Re-measure me</button>
+      <button id="flip">Switch camera</button>
+      <button id="shots">Shots</button>
+    </div>
+  </div>
+  <div id="ring" hidden><div class="num" id="ringNum"></div></div>
+  <div id="flash"></div>
+</div>
+<video id="cam" playsinline muted hidden></video>
+
+<section class="panel" id="intro"><div class="wrap">
+  <canvas id="demo" width="640" height="720" aria-label="Wireframe of a front double biceps pose"></canvas>
+  <div>
+    <h1>Front double biceps</h1>
+    <ol>
+      <li>Prop the camera at about waist height and step back until your whole body fits.</li>
+      <li>Hold your arms straight out to the sides so it can measure your proportions.</li>
+      <li>Match the wireframe. Limbs turn green when they line up.</li>
+      <li>Hold it, and the photo takes itself.</li>
+    </ol>
+    <div class="opts">
+      <label>Strictness<select id="tol"><option value="1.5">Easy</option><option value="1" selected>Normal</option><option value=".65">Strict</option></select></label>
+      <label>Hold time<select id="hold"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="4">4 seconds</option><option value="8">8 seconds</option></select></label>
+      <label>Track<select id="area"><option value="full">Full body</option><option value="upper">Hips up</option></select></label>
+      <label>Voice cues<select id="voice"><option value="1">On</option><option value="0">Off</option></select></label>
+    </div>
+    <div class="row"><button class="go" id="start">Start camera</button><button id="shots2">Shots</button></div>
+    <div id="err" role="alert" hidden></div>
+    <p class="small">Video and photos stay on this device. You need internet at launch to load the pose tracker.</p>
+  </div>
+</div></section>
+
+<section class="panel" id="review" hidden><div class="wrap">
+  <h2 id="rTitle"></h2>
+  <div class="pair" id="pair">
+    <figure><img id="imgBest" alt="Your best shot"><figcaption id="capBest"></figcaption></figure>
+    <figure><img id="imgShot" alt="Selected shot"><figcaption id="capShot"></figcaption></figure>
+  </div>
+  <div class="row">
+    <button class="go" id="next">Go again</button>
+    <button id="makeBest">Make this my best</button>
+    <button id="save">Download</button>
+    <button id="del">Delete</button>
+    <button id="home">Home</button>
+  </div>
+  <div id="strip"></div>
+</div></section>
+
+<script>
+{
+/* ---------- The pose. Edit these numbers to change the target. ----------
+   Arms: 0 = straight out to the side, 90 = straight up, 180 = back toward your head.
+   Legs: 90 = straight down, smaller = wider stance.
+   tol = degrees of error allowed on Normal strictness. */
+const POSE = {
+  upperArm: {deg: 10,  tol: 10},
+  forearm:  {deg: 122, tol: 14},
+  thigh:    {deg: 80,  tol: 8},
+  shin:     {deg: 86,  tol: 8},
+  torso:    {deg: 90,  tol: 6}
+};
+const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const REVIEW_SECONDS = 10;   // review closes itself so you can stay in position
+
+const $ = id => document.getElementById(id);
+const view = $('view'), ctx = view.getContext('2d'), cam = $('cam');
+const DEG = Math.PI / 180;
+
+/* Body model. side: +1 = your left (right half of the raw camera image), -1 = your right */
+const LIMBS = [];
+for (const [name, side, sh, el, wr, hip, kn, an] of [['left', 1, 11, 13, 15, 23, 25, 27], ['right', -1, 12, 14, 16, 24, 26, 28]]) {
+  LIMBS.push(
+    {id: name + 'Upper', part: 'upperArm', side, a: sh, b: el, lo: `Raise your ${name} elbow`, hi: `Lower your ${name} elbow`},
+    {id: name + 'Fore', part: 'forearm', side, a: el, b: wr, lo: `Curl your ${name} fist in`, hi: `Open your ${name} arm`},
+    {id: name + 'Thigh', part: 'thigh', side, a: hip, b: kn, leg: 1, lo: `Bring your ${name} knee in`, hi: `Move your ${name} knee out`},
+    {id: name + 'Shin', part: 'shin', side, a: kn, b: an, leg: 1, lo: `Bring your ${name} foot in`, hi: `Step your ${name} foot out`});
+}
+const TORSO = {id: 'torso', part: 'torso', side: 1, lo: 'Lean to your right', hi: 'Lean to your left'};
+const DEFAULT_BODY = {upperArm: .56, forearm: .5, thigh: .84, shin: .8, shoulder: .36, hip: .19};
+
+let state = 'idle', detector, stream, facing = 'user', body = load('body'), smooth = null, lastSeen = 0;
+let locked = {}, holdMs = 0, missMs = 0, lastT = 0, samples = [], lastTime = -1, raf = 0, wake;
+let shots = [], best = null, sel = null, reviewTimer = 0;
+
+function load(k) { try { return JSON.parse(localStorage.getItem('posing.' + k)); } catch { return null; } }
+function store(k, v) { try { localStorage.setItem('posing.' + k, JSON.stringify(v)); } catch {} }
+const mid = (p, q) => ({x: (p.x + q.x) / 2, y: (p.y + q.y) / 2});
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const wrap = d => ((d + 540) % 360) - 180;
+const upper = () => $('area').value === 'upper';
+const limbs = () => LIMBS.filter(l => !(l.leg && upper()));
+
+/* ---------- Geometry ---------- */
+function angleOf(l, p) {
+  if (l === TORSO) { const h = mid(p[23], p[24]), s = mid(p[11], p[12]); return Math.atan2(h.y - s.y, s.x - h.x) / DEG; }
+  const dx = l.side * (p[l.b].x - p[l.a].x), dy = p[l.b].y - p[l.a].y;
+  return Math.atan2(l.leg ? dy : -dy, dx) / DEG;
+}
+function target(hipMid, torso, r) {
+  const p = {}, put = (from, len, deg, side, down) => ({x: from.x + side * len * torso * Math.cos(deg * DEG), y: from.y + (down ? 1 : -1) * len * torso * Math.sin(deg * DEG)});
+  const top = {x: hipMid.x, y: hipMid.y - torso};
+  for (const [s, sh, el, wr, hip, kn, an] of [[1, 11, 13, 15, 23, 25, 27], [-1, 12, 14, 16, 24, 26, 28]]) {
+    p[sh] = {x: top.x + s * r.shoulder * torso, y: top.y};
+    p[el] = put(p[sh], r.upperArm, POSE.upperArm.deg, s);
+    p[wr] = put(p[el], r.forearm, POSE.forearm.deg, s);
+    p[hip] = {x: hipMid.x + s * r.hip * torso, y: hipMid.y};
+    p[kn] = put(p[hip], r.thigh, POSE.thigh.deg, s, 1);
+    p[an] = put(p[kn], r.shin, POSE.shin.deg, s, 1);
+  }
+  return p;
+}
+function check(p) {
+  const k = +$('tol').value, out = [];
+  for (const l of [TORSO, ...limbs()]) {
+    const diff = wrap(angleOf(l, p) - POSE[l.part].deg), tol = POSE[l.part].tol * k;
+    locked[l.id] = Math.abs(diff) <= tol * (locked[l.id] ? 1.25 : 1); // slack once locked, so it doesn't flicker
+    out.push({l, diff, ok: locked[l.id], bad: Math.abs(diff) / tol});
+  }
+  return out;
+}
+const score = res => Math.round(100 * res.reduce((s, r) => s + Math.max(0, 1 - Math.abs(r.diff) / 45), 0) / res.length);
+
+/* ---------- Drawing ---------- */
+function line(c, a, b, w, col, dash) { c.setLineDash(dash || []); c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+function wire(c, p, u, ok, full) {
+  c.lineCap = c.lineJoin = 'round';
+  const col = id => ok[id] ? '#4fe08a' : '#fff4e6';
+  const segs = [[p[11], p[12], 'torso'], [p[11], p[23], 'torso'], [p[12], p[24], 'torso'], [p[23], p[24], 'torso']];
+  for (const l of LIMBS) if (full || !l.leg) segs.push([p[l.a], p[l.b], l.id]);
+  for (const [a, b] of segs) line(c, a, b, u * .13, '#0008');
+  for (const [a, b, id] of segs) line(c, a, b, u * .08, col(id));
+  const neck = mid(p[11], p[12]), r = u * .2;
+  c.lineWidth = u * .06; c.strokeStyle = col('torso'); c.beginPath(); c.arc(neck.x, neck.y - u * .42, r, 0, 7); c.stroke();
+}
+function mine(c, p, u) {
+  for (const l of limbs()) line(c, p[l.a], p[l.b], u * .025, '#ffc247');
+  c.fillStyle = '#ffc247';
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, ...(upper() ? [] : [25, 26, 27, 28])]) { c.beginPath(); c.arc(p[i].x, p[i].y, u * .035, 0, 7); c.fill(); }
+}
+
+/* ---------- Voice and sound ---------- */
+let audio, said = '', saidAt = 0, pending = '', pendingAt = 0;
+function speak(t) {
+  if ($('voice').value !== '1' || !window.speechSynthesis) return;
+  speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t));
+}
+function cue(t, now, urgent) {
+  $('cue').textContent = t;
+  if (t !== pending) { pending = t; pendingAt = now; }
+  // Speak only once a cue has stayed put for a moment, and don't nag
+  if (urgent ? t !== said : now - pendingAt > 700 && now - saidAt > (t === said ? 6000 : 2200)) { said = t; saidAt = now; speak(t); }
+}
+function beep(f, d = .09) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = f; g.gain.setValueAtTime(.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+
+/* ---------- Main loop ---------- */
+function loop() {
+  raf = requestAnimationFrame(loop);
+  if (state !== 'measure' && state !== 'pose' || cam.readyState < 2 || cam.currentTime === lastTime) return;
+  lastTime = cam.currentTime;
+  const now = performance.now(), dt = Math.min(200, now - lastT); lastT = now;
+  const W = cam.videoWidth, H = cam.videoHeight;
+  if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
+  let raw;
+  try { raw = detector.detectForVideo(cam, now).landmarks[0]; } catch (e) { stop(); return fail('The pose tracker stopped: ' + e.message); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (facing === 'user') ctx.setTransform(-1, 0, 0, 1, W, 0);
+  ctx.drawImage(cam, 0, 0, W, H);
+
+  const need = [11, 12, 13, 14, 15, 16, 23, 24, ...(upper() ? [] : [25, 26, 27, 28])];
+  const seen = raw && need.every(i => raw[i].visibility > .5 && raw[i].x > 0 && raw[i].x < 1 && raw[i].y > 0 && raw[i].y < 1);
+  if (!seen) {
+    if (now - lastSeen > 400) { smooth = null; resetHold(); cue(raw ? (upper() ? 'Get your arms and hips in frame' : 'Step back until I can see your whole body') : 'Step into frame', now); }
+    return;
+  }
+  lastSeen = now;
+  const k = smooth ? 1 - Math.exp(-dt / 70) : 1, next = {};
+  for (const i of need) { const x = raw[i].x * W, y = raw[i].y * H; next[i] = smooth ? {x: smooth[i].x + (x - smooth[i].x) * k, y: smooth[i].y + (y - smooth[i].y) * k} : {x, y}; }
+  smooth = next;
+  const p = smooth, hips = mid(p[23], p[24]), torso = dist(hips, mid(p[11], p[12]));
+  if (p[11].x < p[12].x) { resetHold(); return cue('Turn to face the camera', now); }
+
+  if (state === 'measure') return measure(p, torso, now);
+
+  const res = check(p), ok = {};
+  for (const r of res) ok[r.l.id] = r.ok;
+  wire(ctx, target(hips, torso, body), torso, ok, !upper());
+  mine(ctx, p, torso);
+
+  const goal = +$('hold').value * 1000, all = res.every(r => r.ok);
+  if (all) {
+    const before = Math.ceil((goal - holdMs) / 1000);
+    if (!holdMs) beep(660);
+    holdMs += dt; missMs = 0;
+    if (Math.ceil((goal - holdMs) / 1000) !== before && holdMs < goal) beep(660);
+    cue('Hold it', now, true);
+    if (holdMs >= goal) return capture(score(res));
+  } else {
+    missMs += dt;
+    if (missMs > 300) { // forgive a brief wobble
+      resetHold();
+      const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a);
+      cue(w.diff < 0 ? w.l.lo : w.l.hi, now);
+    }
+  }
+  $('ring').hidden = false;
+  $('ring').style.setProperty('--p', 100 * holdMs / goal);
+  $('ringNum').textContent = holdMs ? Math.max(1, Math.ceil((goal - holdMs) / 1000)) : res.filter(r => r.ok).length + '/' + res.length;
+}
+function resetHold() { holdMs = 0; missMs = 0; $('ring').hidden = true; }
+
+function measure(p, torso, now) {
+  mine(ctx, p, torso);
+  const out = LIMBS.filter(l => !l.leg).every(l => Math.abs(wrap(angleOf(l, p))) < 20);
+  if (!out) { samples = []; return cue('Hold your arms straight out to the sides', now); }
+  cue('Stay there, measuring', now, true);
+  const len = (a, b, c, d) => (dist(p[a], p[b]) + dist(p[c], p[d])) / 2 / torso;
+  samples.push({t: now, upperArm: len(11, 13, 12, 14), forearm: len(13, 15, 14, 16), shoulder: dist(p[11], p[12]) / 2 / torso, hip: dist(p[23], p[24]) / 2 / torso,
+    thigh: upper() ? null : len(23, 25, 24, 26), shin: upper() ? null : len(25, 27, 26, 28)});
+  if (now - samples[0].t < 1500 || samples.length < 8) return;
+  const med = k => { const v = samples.map(s => s[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const old = body || DEFAULT_BODY; body = {};
+  for (const k in DEFAULT_BODY) body[k] = med(k) || old[k];
+  body.legs = !upper() || !!old.legs;
+  store('body', body);
+  samples = []; beep(880, .2); state = 'pose';
+  cue('Got it. Now hit your front double biceps', now, true); pendingAt = now + 2500;
+}
+
+/* ---------- Photos (IndexedDB, falls back to memory) ---------- */
+const db = new Promise(r => { try { const q = indexedDB.open('posing', 1); q.onupgradeneeded = () => q.result.createObjectStore('shots', {keyPath: 'id'}); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
+async function tx(mode, fn) { const d = await db; if (!d) return; return new Promise(r => { const t = d.transaction('shots', mode), q = fn(t.objectStore('shots')); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => r(null); }); }
+const ready = tx('readonly', s => s.getAll()).then(a => { shots = a || []; shots.forEach(s => s.url = URL.createObjectURL(s.blob)); best = load('best'); });
+
+async function capture(pct) {
+  state = 'saving'; resetHold();
+  // Clean frame, no wireframe
+  ctx.drawImage(cam, 0, 0, view.width, view.height);
+  $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
+  beep(1046, .3); speak('Got it. ' + pct + ' percent match'); said = '';
+  const blob = await new Promise(r => view.toBlob(r, 'image/jpeg', .92));
+  const s = {id: Date.now(), pct, blob};
+  const saved = await tx('readwrite', o => o.put(s));
+  s.url = URL.createObjectURL(blob); shots.push(s);
+  if (!shots.some(x => x.id === best)) { best = s.id; store('best', best); }
+  if (state !== 'saving') return; // stopped while saving
+  review(s, true, saved == null);
+}
+function review(s, auto, unsaved) {
+  sel = s ? s.id : null; state = 'review'; $('review').hidden = false; clearInterval(reviewTimer);
+  draw(unsaved);
+  $('next').textContent = stream ? 'Go again' : 'Start camera';
+  if (!auto) return;
+  let n = REVIEW_SECONDS; const tick = () => { $('next').textContent = `Go again (${n})`; if (n-- <= 0) resume(); };
+  tick(); reviewTimer = setInterval(tick, 1000);
+}
+function draw(unsaved) {
+  const s = shots.find(x => x.id === sel), b = shots.find(x => x.id === best);
+  const when = x => new Date(x.id).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+  $('rTitle').textContent = !s ? 'No shots yet' : unsaved ? s.pct + '% match (not saved after you close this)' : s.pct + '% match';
+  $('pair').hidden = !s;
+  for (const id of ['makeBest', 'save', 'del']) $(id).hidden = !s;
+  if (s) {
+    $('imgShot').src = s.url; $('capShot').textContent = `This shot, ${s.pct}%, ${when(s)}`;
+    $('imgBest').src = (b || s).url; $('capBest').textContent = `Your best, ${(b || s).pct}%, ${when(b || s)}`;
+    $('makeBest').hidden = s === b;
+  }
+  $('strip').replaceChildren(...[...shots].reverse().map(x => {
+    const el = document.createElement('button'), im = new Image(); im.src = x.url; im.alt = `${when(x)}, ${x.pct}%`;
+    el.append(im); el.className = x.id === best ? 'best' : ''; el.setAttribute('aria-pressed', x.id === sel);
+    el.onclick = () => { hush(); sel = x.id; draw(); }; return el;
+  }));
+}
+function hush() { clearInterval(reviewTimer); $('next').textContent = stream ? 'Go again' : 'Start camera'; }
+function resume() {
+  clearInterval(reviewTimer); $('review').hidden = true;
+  if (!stream) { state = 'idle'; return start(); }
+  begin();
+}
+function begin() { smooth = null; locked = {}; said = ''; resetHold(); samples = []; state = body && (upper() || body.legs) ? 'pose' : 'measure'; }
+
+/* ---------- Camera and start-up ---------- */
+function fail(m) { $('err').textContent = m; $('err').hidden = false; $('intro').hidden = false; }
+async function openCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}});
+  cam.srcObject = stream; await cam.play();
+}
+async function start() {
+  const btn = $('start'); if (btn.disabled) return;
+  btn.disabled = true; $('err').hidden = true;
+  $('intro').hidden = false;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+    if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // unlocks voice on iPhone
+    if (!navigator.mediaDevices?.getUserMedia) throw {name: 'NoCam'};
+    btn.textContent = 'Opening camera…'; await openCam();
+    if (!detector) {
+      btn.textContent = 'Loading pose tracker…';
+      const {FilesetResolver, PoseLandmarker} = await import(LIB + '/vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks(LIB + '/wasm');
+      const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: 'VIDEO', numPoses: 1});
+      detector = await make('GPU').catch(() => make('CPU'));
+    }
+    navigator.wakeLock?.request('screen').then(w => wake = w, () => {});
+    $('intro').hidden = true; begin(); cancelAnimationFrame(raf); loop();
+  } catch (e) {
+    stop();
+    fail(e.name === 'NotAllowedError' ? 'Camera access is blocked. Allow it for this page in your browser, then try again.'
+      : e.name === 'NotFoundError' ? 'No camera found. Connect one and try again.'
+      : e.name === 'NoCam' ? 'This browser won’t give this page a camera. Open the file in Chrome on a computer, or put it on an https web address.'
+      : 'Couldn’t start: ' + (e.message || 'the pose tracker didn’t load. Check your internet connection.'));
+  }
+  btn.disabled = false; btn.textContent = 'Start camera';
+}
+function stop() {
+  cancelAnimationFrame(raf); state = 'idle'; stream?.getTracks().forEach(t => t.stop()); stream = null;
+  window.speechSynthesis?.cancel(); wake?.release().catch(() => {}); wake = null; clearInterval(reviewTimer);
+  resetHold(); $('review').hidden = true; $('intro').hidden = false;
+}
+
+$('start').onclick = start;
+$('stop').onclick = $('home').onclick = stop;
+$('again').onclick = () => { begin(); state = 'measure'; };
+$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); begin(); } catch { stop(); fail('Couldn’t switch cameras.'); } };
+$('shots').onclick = $('shots2').onclick = async () => { await ready; review(shots.at(-1)); };
+$('next').onclick = resume;
+$('makeBest').onclick = () => { hush(); best = sel; store('best', best); draw(); };
+$('save').onclick = () => { hush(); const s = shots.find(x => x.id === sel), a = document.createElement('a'); a.href = s.url; a.download = `front-double-biceps-${s.id}.jpg`; a.click(); };
+let armed = 0;
+$('del').onclick = async () => {
+  hush();
+  if (armed !== sel) { armed = sel; $('del').textContent = 'Tap again to delete'; setTimeout(() => { armed = 0; $('del').textContent = 'Delete'; }, 3000); return; }
+  const id = sel; armed = 0; $('del').textContent = 'Delete';
+  await tx('readwrite', o => o.delete(id)); shots = shots.filter(x => x.id !== id);
+  if (best === id) { best = shots.length ? shots.reduce((a, b) => b.pct > a.pct ? b : a).id : null; store('best', best); }
+  sel = shots.at(-1)?.id ?? null; draw();
+};
+for (const id of ['tol', 'hold', 'area', 'voice']) { const v = load(id); if (v) $(id).value = v; $(id).onchange = () => store(id, $(id).value); }
+
+const d = $('demo').getContext('2d'), demoTarget = target({x: 320, y: 345}, 185, DEFAULT_BODY);
+wire(d, demoTarget, 185, {leftUpper: 1, leftFore: 1, rightUpper: 1, rightFore: 1}, true);
+}
+</script>
+</body>
+</html>
