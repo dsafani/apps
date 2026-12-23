@@ -47,19 +47,25 @@ button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outl
 #flash{position:absolute;inset:0;background:var(--paper);opacity:0;pointer-events:none}
 
 /* Home: lifts like a curtain */
-#home{position:fixed;inset:0;background:var(--red);display:flex;flex-direction:column;transition:transform .42s var(--sheet),visibility 0s}
+#home{position:fixed;inset:0;background:var(--red);display:flex;padding-top:env(safe-area-inset-top);flex-direction:column;transition:transform .42s var(--sheet),visibility 0s}
 #home.up{transform:translateY(-101%);visibility:hidden;transition:transform .42s var(--sheet),visibility 0s .42s}
 #figBox{flex:1;position:relative;min-height:0;cursor:pointer}
 #fig{position:absolute;inset:0;width:100%;height:100%}
 #copy{padding:20px 20px calc(var(--b) + 4px);background:var(--red);position:relative;display:grid;gap:16px}
-h1{font-size:clamp(46px,14.2vw,104px)}
-#copy p{margin:0;max-width:34ch}
+h1{font-size:clamp(34px,10.4vw,84px);min-height:1.84em;display:flex;align-items:end}
+#figBox{touch-action:pan-y}
+#tip{min-height:2.9em}
+#picker{display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none;scroll-padding:0 40%}
+#picker button{flex:none;width:62px;height:70px;padding:5px;border-radius:14px;background:#a81812;color:var(--paper)}
+#picker button[aria-pressed=true]{background:var(--paper);color:var(--red)}
+#picker svg{width:100%;height:100%;display:block;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#copy p{margin:0;max-width:38ch}
 #copy .main{width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #copy .two button{background:#a81812}
 #err{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px}
 @media(min-aspect-ratio:1/1){
-  #home{flex-direction:row-reverse}#copy{width:46%;align-content:end;padding:40px}h1{font-size:clamp(44px,7vw,120px)}
+  #home{flex-direction:row-reverse}#copy{width:46%;align-content:end;padding:40px}h1{font-size:clamp(40px,6vw,104px)}#picker{display:grid;grid-template-columns:repeat(8,1fr);margin:0;padding:0}#picker button{width:auto}
   #hud{width:31%}.cue{text-align:left}#cueBox{font-size:clamp(32px,5.2vw,92px);height:3em}#meter{justify-content:flex-start;margin-bottom:20px;flex-wrap:wrap}
 }
 
@@ -117,10 +123,11 @@ figure:first-child:not(:last-child) figcaption{color:var(--gold)}
 <video id="cam" playsinline muted hidden></video>
 
 <section id="home">
-  <div id="figBox"><canvas id="fig" role="img" aria-label="Figure hitting a front double biceps pose"></canvas></div>
+  <div id="figBox"><canvas id="fig" role="img"></canvas></div>
   <div id="copy">
-    <h1>Front double biceps</h1>
-    <p>Prop up your phone, step back until your elbows fit, and match the outline. Hold it and the photo takes itself.</p>
+    <h1 id="title" aria-live="polite"></h1>
+    <p id="tip"></p>
+    <div id="picker" role="group" aria-label="Choose a pose"></div>
     <div id="err" role="alert" hidden></div>
     <button class="main" id="start"><span id="startT">Start posing</span></button>
     <div class="two"><button id="setB">Settings</button><button id="shots2">Shots</button></div>
@@ -138,7 +145,7 @@ figure:first-child:not(:last-child) figcaption{color:var(--gold)}
   <div id="acts">
     <div class="three" id="shotActs"><button class="soft" id="makeBest">Set as best</button><button class="soft" id="save">Download</button><button class="soft" id="del">Delete</button></div>
     <button class="main" id="next"><i id="fill"></i><span id="nextT">Go again</span></button>
-    <button id="toHome">Back to home</button>
+    <div class="two"><button class="soft" id="nextPose">Next pose</button><button class="soft" id="toHome">Home</button></div>
   </div>
 </div></section>
 
@@ -150,18 +157,32 @@ figure:first-child:not(:last-child) figcaption{color:var(--gold)}
 
 <script>
 {
-/* ---------- The pose. Edit these numbers to change the target. ----------
-   Arms: 0 = straight out to the side, 90 = straight up, 180 = back toward your head.
-   Legs: 90 = straight down, smaller = wider stance.
-   tol = degrees of error allowed on Normal strictness. */
-const POSE = {
-  upperArm: {deg: 10,  tol: 10},
-  forearm:  {deg: 122, tol: 14},
-  thigh:    {deg: 80,  tol: 8},
-  shin:     {deg: 86,  tol: 8},
-  torso:    {deg: 90,  tol: 6},
-  level:    {deg: 0,   tol: 5}
-};
+/* ---------- The poses. Edit these numbers to change a target. ----------
+   Each limb is [degrees, degrees of error allowed on Normal strictness].
+   Front and back poses, arms: 0 = straight out to the side, 90 = up, -90 = down, 180 = back toward your middle.
+   Side poses, arms and torso: 0 = straight ahead of you, 90 = up, -90 = down.
+   Legs: 90 = straight down; smaller = wider stance (front/back) or further ahead of you (side). */
+const FIST = ['Curl your {} fist in', 'Open your {} arm'], WAIST = ['Set your {} hand on your waist'];
+const POSES = [
+  {id: 'fdb', name: 'Front double biceps', view: 'front', start: 'Bring your arms up', tip: 'Elbows just above shoulder height, fists curled in and turned down.',
+    upper: [10, 10], fore: [122, 14], thigh: [80, 11], shin: [86, 11], foreCue: FIST},
+  {id: 'fls', name: 'Front lat spread', view: 'front', start: 'Hands to your waist', tip: 'Fists on your waist, elbows wide, feet close together.',
+    upper: [-48, 12], fore: [-140, 18], thigh: [87, 8], shin: [90, 8], foreCue: WAIST},
+  {id: 'sc', name: 'Side chest', view: 'side', start: 'Side on, bend your near arm', tip: 'Either side. Near elbow at a right angle, other hand gripping that wrist, near knee bent.',
+    upper: [-100, 16], fore: [4, 18], torso: [92, 11], thigh: [70, 15], shin: [108, 16], grip: 1,
+    foreCue: ['Raise your forearm level', 'Lower your fist to a right angle'], legCue: ['Ease your near leg back', 'Bend your near knee']},
+  {id: 'bdb', name: 'Back double biceps', view: 'back', start: 'Bring your arms up', tip: 'Back to the camera, one foot behind on its toes. Listen for the cues.',
+    upper: [10, 10], fore: [122, 14], thigh: [82, 13], shin: [88, 13], foreCue: FIST},
+  {id: 'bls', name: 'Back lat spread', view: 'back', start: 'Hands to your waist', tip: 'Back to the camera, fists on your waist, elbows as wide as they go.',
+    upper: [-46, 12], fore: [-139, 18], thigh: [87, 8], shin: [90, 8], foreCue: WAIST},
+  {id: 'st', name: 'Side triceps', view: 'side', start: 'Side on, near arm down and back', tip: 'Either side. Near arm locked straight, wrist held behind you by your other hand.',
+    upper: [-104, 12], fore: [-99, 13], torso: [91, 9], thigh: [74, 15], shin: [97, 15],
+    foreCue: ['Lock your arm out straight'], legCue: ['Ease your near leg back', 'Bend your near knee']},
+  {id: 'at', name: 'Abdominals and thighs', view: 'front', start: 'Hands behind your head', tip: 'Hands behind your head, one leg forward, then crunch down and hold.',
+    upper: [38, 14], fore: [178, 24], thigh: [83, 13], shin: [88, 13], hidden: 1, foreCue: ['Tuck your {} hand behind your head']},
+  {id: 'mm', name: 'Most muscular', view: 'front', start: 'Fists in front of your waist', tip: 'The crab version: shoulders rounded, elbows out, fists driving together.',
+    upper: [-58, 14], fore: [-160, 20], thigh: [82, 12], shin: [88, 12], foreCue: ['Drive your {} fist to the middle']}
+];
 const REVIEW_SECONDS = 10;   // photos close by themselves so you can stay in position
 const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -193,13 +214,28 @@ $('settings').onclick = e => { if (e.target === $('settings')) $('settings').clo
 
 /* ---------- Body model. side +1 = your left (right half of the raw camera image) ---------- */
 const SIDES = [['left', 1, 11, 13, 15, 23, 25, 27], ['right', -1, 12, 14, 16, 24, 26, 28]];
-const CHECKS = [{id: 'level', part: 'level', tier: 0, lo: 'Lift your left shoulder', hi: 'Drop your left shoulder'}];
-for (const [n, side, sh, el, wr, hip, kn, an] of SIDES) CHECKS.push(
-  {id: n + 'Upper', part: 'upperArm', tier: 0, side, a: sh, b: el, lo: `Raise your ${n} elbow`, hi: `Lower your ${n} elbow`},
-  {id: n + 'Fore', part: 'forearm', tier: 0, side, a: el, b: wr, lo: `Curl your ${n} fist in`, hi: `Open your ${n} arm`},
-  {id: n + 'Thigh', part: 'thigh', tier: 2, side, a: hip, b: kn, leg: 1, lo: `Bring your ${n} knee in`, hi: `Move your ${n} knee out`},
-  {id: n + 'Shin', part: 'shin', tier: 2, side, a: kn, b: an, leg: 1, lo: `Bring your ${n} foot in`, hi: `Step your ${n} foot out`});
-CHECKS.push({id: 'torso', part: 'torso', tier: 1, lo: 'Lean to your right', hi: 'Lean to your left'});
+/* What gets scored for a pose. near = which side faces the camera in a side pose (0 left, 1 right). */
+function checksFor(P, near) {
+  const out = [], two = a => [a[0], a[1] ?? a[0]];
+  if (P.view === 'side') {
+    const [, , sh, el, wr, hip, kn, an] = SIDES[near], f = near ? 1 : -1, other = SIDES[1 - near][4];
+    out.push({id: 'nUpper', tier: 0, s: f, a: sh, b: el, goal: P.upper, cue: ['Bring your elbow forward', 'Pull your elbow back'], arm: 1},
+      {id: 'nFore', tier: 0, s: f, a: el, b: wr, goal: P.fore, cue: two(P.foreCue), fore: 'nUpper'});
+    if (P.grip) out.push({id: 'grip', tier: 0, grip: [wr, other], goal: [0, .45], cue: two(['Grip your wrist with your other hand']), hidden: 1});
+    out.push({id: 'torso', tier: 1, s: f, goal: P.torso, cue: ['Lift your chest', 'Don’t lean back so far']},
+      {id: 'nThigh', tier: 2, s: f, a: hip, b: kn, leg: 1, goal: P.thigh, cue: P.legCue}, {id: 'nShin', tier: 2, s: f, a: kn, b: an, leg: 1, goal: P.shin, cue: ['Slide your near foot back', 'Bring your near foot forward']});
+    return out;
+  }
+  const v = P.view === 'back' ? -1 : 1;
+  out.push({id: 'level', tier: 0, s: v, goal: [0, 5], cue: ['Lift your left shoulder', 'Drop your left shoulder']});
+  for (const [n, side, sh, el, wr, hip, kn, an] of SIDES) { const t = c => two(c).map(x => x.replace('{}', n)), k = side * v; out.push(
+    {id: n + 'Upper', tier: 0, s: k, a: sh, b: el, goal: P.upper, cue: t(['Raise your {} elbow', 'Lower your {} elbow']), arm: 1},
+    {id: n + 'Fore', tier: 0, s: k, a: el, b: wr, goal: P.fore, cue: t(P.foreCue), fore: n + 'Upper', hidden: P.hidden},
+    {id: n + 'Thigh', tier: 2, s: k, a: hip, b: kn, leg: 1, goal: P.thigh, cue: t(['Bring your {} knee in', 'Move your {} knee out'])},
+    {id: n + 'Shin', tier: 2, s: k, a: kn, b: an, leg: 1, goal: P.shin, cue: t(['Bring your {} foot in', 'Step your {} foot out'])}); }
+  out.push({id: 'torso', tier: 1, s: v, goal: [90, 6], cue: ['Lean to your right', 'Lean to your left']});
+  return out;
+}
 const TIERS = ['Chest up', 'Hips up', 'Full body'];
 const ARMS = [11, 12, 13, 14, 15, 16], HIPS = [23, 24], LEGS = [25, 26, 27, 28];
 
@@ -212,21 +248,38 @@ function learn(p, vis, S, raw) {
   for (const [, , sh, el, wr, hip, kn, an] of SIDES) { see('upperArm', sh, el); see('forearm', el, wr); see('thigh', hip, kn); see('shin', kn, an); }
   if (vis[23] && vis[24]) { const v = dist(mid(p[11], p[12]), mid(p[23], p[24])) / S; if (v > 1.1 && v < 1.9) body.torso += (v - body.torso) * .03; }
 }
-function pose(top, S, r, a) { // joint positions for a set of angles, hung from the middle of the shoulders
-  const p = {}, go = (f, len, deg, s, down) => ({x: f.x + s * len * S * Math.cos(deg * DEG), y: f.y + (down ? 1 : -1) * len * S * Math.sin(deg * DEG)});
-  for (const [, s, sh, el, wr, hip, kn, an] of SIDES) {
-    p[sh] = {x: top.x + s * S / 2, y: top.y}; p[el] = go(p[sh], r.upperArm, a.upperArm, s); p[wr] = go(p[el], r.forearm, a.forearm, s);
-    p[hip] = {x: top.x + s * r.hip * S, y: top.y + r.torso * S}; p[kn] = go(p[hip], r.thigh, a.thigh, s, 1); p[an] = go(p[kn], r.shin, a.shin, s, 1);
+/* Joint positions for a pose, hung from the middle of the shoulders. sh = offset of the near shoulder in side poses. */
+function build(P, top, U, r, near = 1, sh = {x: -.24 * U, y: 0}) {
+  const p = {}, go = (f, len, deg, s, down) => ({x: f.x + s * len * U * Math.cos(deg * DEG), y: f.y + (down ? 1 : -1) * len * U * Math.sin(deg * DEG)});
+  if (P.view !== 'side') {
+    const v = P.view === 'back' ? -1 : 1;
+    for (const [, side, a, el, wr, hip, kn, an] of SIDES) { const s = side * v;
+      p[a] = {x: top.x + s * U / 2, y: top.y}; p[el] = go(p[a], r.upperArm, P.upper[0], s); p[wr] = go(p[el], r.forearm, P.fore[0], s);
+      p[hip] = {x: top.x + s * r.hip * U, y: top.y + r.torso * U}; p[kn] = go(p[hip], r.thigh, P.thigh[0], s, 1); p[an] = go(p[kn], r.shin, P.shin[0], s, 1); }
+    return p;
   }
+  const f = near ? 1 : -1, N = SIDES[near], F = SIDES[1 - near], hip = go(top, -r.torso, P.torso[0], f);
+  p[N[2]] = {x: top.x + sh.x, y: top.y + sh.y}; p[F[2]] = {x: top.x - sh.x, y: top.y - sh.y};
+  p[N[3]] = go(p[N[2]], r.upperArm, P.upper[0], f); p[N[4]] = go(p[N[3]], r.forearm, P.fore[0], f);
+  p[F[4]] = {...p[N[4]]}; const m = mid(p[F[2]], p[F[4]]); p[F[3]] = P.grip ? {x: m.x + f * .22 * U, y: m.y + .12 * U} : {...p[N[3]]};
+  p[N[5]] = {x: hip.x - f * .1 * U, y: hip.y}; p[F[5]] = {x: hip.x + f * .1 * U, y: hip.y};
+  p[N[6]] = go(p[N[5]], r.thigh, P.thigh[0], f, 1); p[N[7]] = go(p[N[6]], r.shin, P.shin[0], f, 1);
+  p[F[6]] = go(p[F[5]], r.thigh, 98, f, 1); p[F[7]] = go(p[F[6]], r.shin, 99, f, 1);
   return p;
 }
-const GOAL = Object.fromEntries(Object.entries(POSE).map(([k, v]) => [k, v.deg]));
+/* Lines to draw: [from, to, which check colors it, tier] */
+function linesFor(P, near) {
+  const c = checksFor(P, near), side = P.view === 'side', out = [[11, 12, side ? 'nUpper' : 'level', 0], [11, 23, 'torso', 1], [12, 24, 'torso', 1], [23, 24, 'torso', 1], ...c.filter(l => l.b).map(l => [l.a, l.b, l.id, l.tier])];
+  if (side) { const F = SIDES[1 - near]; if (P.grip) out.push([F[2], F[3], 'grip', 0], [F[3], F[4], 'grip', 0]); out.push([F[5], F[6], 'nThigh', 2, 1], [F[6], F[7], 'nShin', 2, 1]); }
+  return out;
+}
 function angleOf(l, p) {
-  if (l.id === 'level') return Math.atan2(p[12].y - p[11].y, p[11].x - p[12].x) / DEG;
-  if (l.id === 'torso') { const h = mid(p[23], p[24]), s = mid(p[11], p[12]); return Math.atan2(h.y - s.y, s.x - h.x) / DEG; }
-  const dx = l.side * (p[l.b].x - p[l.a].x), dy = p[l.b].y - p[l.a].y;
+  if (l.id === 'level') return Math.atan2(p[12].y - p[11].y, Math.abs(p[11].x - p[12].x)) / DEG;
+  if (l.id === 'torso') { const h = mid(p[23], p[24]), t = mid(p[11], p[12]); return Math.atan2(h.y - t.y, l.s * (t.x - h.x)) / DEG; }
+  const dx = l.s * (p[l.b].x - p[l.a].x), dy = p[l.b].y - p[l.a].y;
   return Math.atan2(l.leg ? dy : -dy, dx) / DEG;
 }
+let P = POSES.find(p => p.id === load('pose')) || POSES[0];
 
 /* ---------- Voice, sound, cues ---------- */
 let audio, said = '', saidAt = 0, shown = '', shownAt = 0;
@@ -247,54 +300,81 @@ function cue(t, now, urgent, voice = t) {
 
 /* ---------- Live state ---------- */
 let state = 'idle', detector, stream, facing = 'user', wake, raf = 0, lastFrame = -1, lastRaf = 0, lastDet = 0;
-let pts = {}, vis = {}, raw = null, S = 0, top = null, lastSeen = 0, tier = 0, wantTier = 0, wantAt = 0, locked = {}, holdMs = 0, missMs = 0, tickAt = 0, meterKey = '';
+let pts = {}, vis = {}, S = 0, top = null, lastSeen = 0, tier = 0, wantTier = 0, wantAt = 0, locked = {}, holdMs = 0, missMs = 0, tickAt = 0, meterKey = '';
+let near = 1, zGap = 0, facingOK = false, readyAt = 0, show = false, goal = null, checks = [], lines = [], fixing = '';
 let ghost = spring(), tierA = [spring(1), spring(), spring()], lockA = {}, pops = [];
-function reset() { pts = {}; vis = {}; raw = null; top = null; S = 0; tier = wantTier = 0; locked = {}; lockA = {}; pops = []; ghost = spring(); meterKey = ''; said = ''; $('meter').replaceChildren(); noHold(); }
+function reset() { pts = {}; vis = {}; top = null; S = 0; tier = wantTier = 0; locked = {}; lockA = {}; pops = []; ghost = spring(); show = facingOK = false; readyAt = 0; goal = null; meterKey = ''; said = ''; zGap = 0; turn(near); $('meter').replaceChildren(); noHold(); }
+function turn(n) { near = n; checks = checksFor(P, n); lines = linesFor(P, n); locked = {}; }
+// The outline only shows while there's a solid read on you
+function lost() { noHold(); locked = {}; show = false; readyAt = 0; meter([]); }
 function noHold() { holdMs = missMs = 0; edge(0); }
 function edge(f) { $('edgeR').style.strokeDashoffset = 1 - f; $('edge').style.opacity = f ? 1 : 0; }
 
 function detect(now) {
   const W = cam.videoWidth, H = cam.videoHeight, dt = Math.min(200, now - lastDet); lastDet = now;
-  raw = detector.detectForVideo(cam, now).landmarks[0];
+  let raw = detector.detectForVideo(cam, now).landmarks[0];
+  // From behind, the tracker can mix up left and right
+  if (raw && P.view === 'back' && raw[0].visibility < .5 && raw[11].x > raw[12].x) { raw = raw.slice(); for (const i of [11, 13, 15, 23, 25, 27]) [raw[i], raw[i + 1]] = [raw[i + 1], raw[i]]; }
   for (const i of [...ARMS, ...HIPS, ...LEGS]) {
     const r = raw && raw[i], was = vis[i];
     vis[i] = !!r && r.visibility > (was ? .4 : .6) && r.x > 0 && r.x < 1 && r.y > 0 && r.y < 1;
-    if (!vis[i]) { if (!r) delete pts[i]; if (r) pts[i] = {x: r.x * W, y: r.y * H}; continue; }
+    if (!vis[i]) { if (r) pts[i] = {x: r.x * W, y: r.y * H}; else delete pts[i]; continue; }
     const k = was && pts[i] ? 1 - Math.exp(-dt / 55) : 1, o = pts[i] || {x: 0, y: 0};
     pts[i] = {x: o.x + (r.x * W - o.x) * k, y: o.y + (r.y * H - o.y) * k};
   }
-  if (!vis[11] || !vis[12]) { if (now - lastSeen > 400) { noHold(); locked = {}; top = null; cue('Step into frame', now); } return; }
+  const side = P.view === 'side', hips = vis[23] && vis[24];
+  if (!raw || !(side ? vis[11] || vis[12] : vis[11] && vis[12])) { if (now - lastSeen > 400) { lost(); top = null; cue('Step into frame', now); } return; }
   lastSeen = now;
-  if (pts[11].x < pts[12].x) { noHold(); locked = {}; top = null; return cue('Turn to face the camera', now); }
-  const s = dist(pts[11], pts[12]), m = mid(pts[11], pts[12]), k = top ? 1 - Math.exp(-dt / 90) : 1;
-  S = S ? S + (s - S) * (top ? 1 - Math.exp(-dt / 350) : 1) : s; top = top ? {x: top.x + (m.x - top.x) * k, y: top.y + (m.y - top.y) * k} : m;
-  learn(pts, vis, s, raw);
+
+  // Facing the right way? Judged by how wide your shoulders look next to your torso
+  const w = pts[11].x - pts[12].x, m = mid(pts[11], pts[12]), T = hips ? dist(m, mid(pts[23], pts[24])) : 0, slack = facingOK ? .08 : 0;
+  zGap += (raw[12].z - raw[11].z - zGap) * .2;
+  if (side) {
+    facingOK = T ? Math.abs(w) / T < .52 + slack : Math.abs(zGap * W) > Math.abs(w) * (facingOK ? .4 : .6);
+    const n = zGap > 0 ? 0 : 1; if (n !== near && !holdMs && Math.abs(zGap) > .04) turn(n);
+  } else facingOK = (P.view === 'back' ? w < 0 : w > 0) && (!T || Math.abs(w) / T > .34 - slack);
+  if (!facingOK) { if (holdMs && (missMs += dt) < 300) return; lost(); return cue({front: 'Turn to face the camera', back: 'Turn your back to the camera', side: 'Turn side-on to the camera'}[P.view], now); }
+
+  // Scale: shoulder width when square to the camera, torso or arm length when side-on
+  const N = SIDES[near], width = dist(pts[11], pts[12]), s = !side ? width : T ? T / body.torso : dist(pts[N[2]], pts[N[3]]) / body.upperArm, k = top ? 1 - Math.exp(-dt / 90) : 1;
+  S = S && top ? S + (s - S) * (1 - Math.exp(-dt / 350)) : s; top = top ? {x: top.x + (m.x - top.x) * k, y: top.y + (m.y - top.y) * k} : m;
+  if (P.view === 'front') learn(pts, vis, width, raw);
 
   // How much of you can I see? Must stay true for a moment, and never changes during a hold
-  const see = HIPS.every(i => vis[i]) ? LEGS.every(i => vis[i]) ? 2 : 1 : 0;
+  const legs = side ? [N[6], N[7]] : LEGS, see = hips ? legs.every(i => vis[i]) ? 2 : 1 : 0;
   if (see !== wantTier) { wantTier = see; wantAt = now; }
   if (wantTier !== tier && !holdMs && now - wantAt > 450) tier = wantTier;
 
-  const goal = pose(top, S, body, GOAL), outL = goal[13].x > W * .99, outR = goal[14].x < W * .01;
-  const need = [...ARMS, ...(tier ? HIPS : []), ...(tier > 1 ? LEGS : [])];
+  goal = build(P, top, S, body, near, {x: pts[N[2]].x - m.x, y: pts[N[2]].y - m.y});
+  const active = checks.filter(l => l.tier <= tier), xs = lines.filter(l => !l[3]).flatMap(l => [goal[l[0]], goal[l[1]]]);
+  const outL = xs.some(p => p.x > W * .99), outR = xs.some(p => p.x < W * .01), outT = xs.some(p => p.y < 0), outB = xs.some(p => p.y > H), flip = P.view === 'back' ? -1 : 1;
+  const need = [...new Set([...(side ? [N[2]] : [11, 12]), ...(tier ? HIPS : []), ...active.filter(l => l.b && !l.hidden).flatMap(l => [l.a, l.b])])];
   if (!need.every(i => vis[i])) {
-    if (holdMs && (missMs += dt) < 300) return;
-    noHold(); locked = {}; meter([]);
-    if (outL && outR || goal[15].y < 0 && top.y > H * .3) return cue('Step back a little', now);
-    if (outL || outR) return cue(`Move to your ${outL ? 'right' : 'left'}`, now);
-    if (goal[15].y < 0) return cue('Tilt the camera up', now);
+    if (show && (missMs += dt) < 300) return;
+    lost();
+    if (outL && outR || outT && top.y > H * .3) return cue('Step back a little', now);
+    if (outL || outR) return cue(side ? 'Move toward the middle' : `Move to your ${outL === flip > 0 ? 'right' : 'left'}`, now);
+    if (outT) return cue('Tilt the camera up', now);
     if (!tier && top.y > H * .62) return cue('Tilt the camera down', now);
-    return cue('Bring your arms up', now);
+    if (outB && !tier) return cue('Step back a little', now);
+    return cue(P.start, now);
+  }
+  if (!show) { // seen everything I need: hold off half a second so the outline never flashes up on a bad read
+    readyAt ||= now; cue(P.start, now);
+    if (now - readyAt < 500) return;
+    show = true; missMs = 0;
   }
 
-  const tol = +set.tol, res = CHECKS.filter(l => l.tier <= tier).map(l => {
-    const diff = wrap(angleOf(l, pts) - POSE[l.part].deg), t = POSE[l.part].tol * tol, was = locked[l.id];
+  const res = active.map(l => {
+    const was = locked[l.id], [deg, allow] = l.goal, t = allow * set.tol;
+    if (l.hidden && !(l.grip || [l.a, l.b]).every(i => vis[i])) { locked[l.id] = true; return {l, diff: 0, ok: true, was, bad: 0, unseen: 1}; } // tucked out of sight: don't count it
+    const diff = l.grip ? dist(pts[l.grip[0]], pts[l.grip[1]]) / S : wrap(angleOf(l, pts) - deg);
     const ok = locked[l.id] = Math.abs(diff) <= t * (was ? 1.25 : 1); // slack once locked, so it doesn't flicker
     if (ok && !was && l.b) pops.push({i: l.b, t: now});
     return {l, diff, ok, was, bad: Math.abs(diff) / t};
   });
   // Coach from the shoulder outward: a fist can't be right until its elbow is
-  for (const r of res) if (r.l.part === 'forearm' && !locked[r.l.id.replace('Fore', 'Upper')]) r.bad *= .3;
+  for (const r of res) if (r.l.fore && !locked[r.l.fore]) r.bad *= .3; else if (r.l.grip) r.bad = Math.min(r.bad, 1.2);
   const n = res.filter(r => r.ok).length;
   if (res.some(r => r.ok && !r.was) && now - tickAt > 220 && n < res.length) { tickAt = now; beep(420 + 60 * n, .06, .12); }
   meter(res);
@@ -305,11 +385,14 @@ function detect(now) {
     const a = Math.ceil((full - holdMs) / 1000); holdMs += dt; missMs = 0;
     const b = Math.ceil((full - holdMs) / 1000); if (b !== a && b > 0) beep(784, .09);
     cue(`Hold ${Math.max(1, b)}`, now, true, 'Hold'); edge(Math.min(1, holdMs / full));
-    if (holdMs >= full) capture(Math.round(100 * res.reduce((s, r) => s + Math.max(0, 1 - Math.abs(r.diff) / 45), 0) / res.length));
+    if (holdMs >= full) { const g = res.filter(r => !r.unseen); capture(Math.round(100 * g.reduce((s, r) => s + (r.l.grip ? 1 : Math.max(0, 1 - Math.abs(r.diff) / 45)), 0) / g.length)); }
   } else if (!holdMs || (missMs += dt) > 300) { // forgive a brief wobble
-    noHold(); const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a); 
-    const hanging = res.filter(r => r.l.part === 'upperArm').every(r => r.diff < -35);
-    cue(hanging ? 'Bring your arms up' : w.diff < 0 ? w.l.lo : w.l.hi, now);
+    noHold(); for (const x of res) if (x.l.id === fixing) x.bad *= 1.4; // finish one fix before starting another
+    const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a), say = x => x.l.cue[x.diff < 0 ? 0 : 1]; fixing = w.l.id;
+    const pair = w.l.b && res.find(x => x !== w && !x.ok && x.l.b && x.l.id.replace('right', 'left') === w.l.id.replace('right', 'left') && x.diff < 0 === w.diff < 0);
+    const tip = pair ? say(w).replace(/your (left|right) (\w+)/, (_, a, part) => 'both ' + (part === 'foot' ? 'feet' : part + 's')) : say(w);
+    const off = (key, by) => res.filter(r => r.l[key]).every(r => Math.abs(r.diff) > by);
+    cue(off('arm', 20) && off('fore', 45) ? P.start : tip, now);
   }
 }
 function meter(res) {
@@ -331,28 +414,33 @@ function loop(now) {
     if (state !== 'pose') return;
   }
   frame(); 
-  step(ghost, top ? 1 : 0, dt); tierA.forEach((a, i) => step(a, i <= tier ? 1 : 0, dt));
-  if (!S || ghost.x < .01) return;
-  if (top) loop.goal = pose(top, S, body, GOAL);
-  const g = loop.goal, segs = [[11, 12, 'level', 0], [11, 23, 'torso', 1], [12, 24, 'torso', 1], [23, 24, 'torso', 1], ...CHECKS.filter(l => l.b).map(l => [l.a, l.b, l.id, l.tier])];
+  step(ghost, show ? 1 : 0, dt, show ? 150 : 320, show ? 22 : 34); tierA.forEach((a, i) => step(a, i <= tier ? 1 : 0, dt));
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const pass of [0, 1, 2]) for (const [a, b, id, t] of segs) {
-    const L = lockA[id] ??= spring(), al = clamp(ghost.x * tierA[t].x, 0, 1), on = clamp(L.x, 0, 1);
-    if (al < .02) continue;
-    const mix = (u, v) => Math.round(u + (v - u) * on), rgb = `${mix(255, 53)},${mix(248, 232)},${mix(239, 136)}`;
-    ctx.lineWidth = S * (pass === 0 ? .2 * (1 + .25 * (L.x - on)) : pass === 1 ? .085 : .05 + .015 * L.x);
-    ctx.strokeStyle = pass === 0 ? `rgba(${rgb},${al * (.2 + .2 * on)})` : pass === 1 ? `rgba(23,17,15,${al * .4})` : `rgba(${rgb},${al})`;
-    ctx.beginPath(); ctx.moveTo(g[a].x, g[a].y); ctx.lineTo(g[b].x, g[b].y); ctx.stroke();
+  // You: appears as soon as each joint is seen
+  if (S && pts[11]) {
+    ctx.lineWidth = S * .018; ctx.strokeStyle = ctx.fillStyle = '#ffc233';
+    for (const l of checks) if (l.b && l.tier <= tier && vis[l.a] && vis[l.b]) { ctx.beginPath(); ctx.moveTo(pts[l.a].x, pts[l.a].y); ctx.lineTo(pts[l.b].x, pts[l.b].y); ctx.stroke(); }
   }
-  for (const id in lockA) step(lockA[id], locked[id] ? 1 : 0, dt, 420, 22);
-  // Your joints
-  ctx.lineWidth = S * .018; ctx.strokeStyle = '#ffc233';
-  for (const l of CHECKS) if (l.b && l.tier <= tier && vis[l.a] && vis[l.b]) { ctx.beginPath(); ctx.moveTo(pts[l.a].x, pts[l.a].y); ctx.lineTo(pts[l.b].x, pts[l.b].y); ctx.stroke(); }
+  // The target: grows outward from the shoulders once there's a solid read
+  const g = goal;
+  if (g && S && ghost.x > .01) {
+    const grow = clamp(ghost.x, 0, 1);
+    for (const pass of [0, 1, 2]) for (const [a, b, id, t, far] of lines) {
+      const L = lockA[id] ??= spring(), al = clamp(ghost.x * tierA[t].x, 0, 1) * (far ? .4 : 1), on = clamp(L.x, 0, 1);
+      if (al < .02) continue;
+      const mix = (u, v) => Math.round(u + (v - u) * on), rgb = `${mix(255, 53)},${mix(248, 232)},${mix(239, 136)}`;
+      ctx.lineWidth = S * (pass === 0 ? .2 * (1 + .25 * (L.x - on)) : pass === 1 ? .085 : .05 + .015 * L.x);
+      ctx.strokeStyle = pass === 0 ? `rgba(${rgb},${al * (.2 + .2 * on)})` : pass === 1 ? `rgba(23,17,15,${al * .4})` : `rgba(${rgb},${al})`;
+      ctx.beginPath(); ctx.moveTo(g[a].x, g[a].y); ctx.lineTo(g[a].x + (g[b].x - g[a].x) * grow, g[a].y + (g[b].y - g[a].y) * grow); ctx.stroke();
+    }
+    for (const id in lockA) step(lockA[id], locked[id] ? 1 : 0, dt, 420, 22);
+  }
+  if (!S) return;
   ctx.fillStyle = '#ffc233';
-  for (const i of [...ARMS, ...(tier ? HIPS : []), ...(tier > 1 ? LEGS : [])]) if (vis[i]) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, S * .035, 0, 7); ctx.fill(); }
+  for (const i of new Set(checks.flatMap(l => l.b && l.tier <= tier ? [l.a, l.b] : []))) if (vis[i]) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, S * .035, 0, 7); ctx.fill(); }
   // A ripple where a limb locks in
   const t = performance.now(); pops = pops.filter(o => t - o.t < 420);
-  if (!calm) for (const o of pops) { const f = (t - o.t) / 420, e = 1 - (1 - f) ** 3; ctx.lineWidth = S * .05 * (1 - f); ctx.strokeStyle = `rgba(53,232,136,${1 - f})`; ctx.beginPath(); ctx.arc(g[o.i].x, g[o.i].y, S * (.08 + .32 * e), 0, 7); ctx.stroke(); }
+  if (!calm && g) for (const o of pops) { const f = (t - o.t) / 420, e = 1 - (1 - f) ** 3; ctx.lineWidth = S * .05 * (1 - f); ctx.strokeStyle = `rgba(53,232,136,${1 - f})`; ctx.beginPath(); ctx.arc(g[o.i].x, g[o.i].y, S * (.08 + .32 * e), 0, 7); ctx.stroke(); }
 }
 function frame() { ctx.setTransform(facing === 'user' ? -1 : 1, 0, 0, 1, facing === 'user' ? view.width : 0, 0); ctx.drawImage(cam, 0, 0, view.width, view.height); }
 
@@ -362,18 +450,19 @@ const db = new Promise(r => { try { const q = indexedDB.open('posing', 1); q.onu
 async function tx(mode, fn) { const d = await db; if (!d) return; return new Promise(r => { const t = d.transaction('shots', mode), q = fn(t.objectStore('shots')); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => r(null); }); }
 const ready = tx('readonly', s => s.getAll()).then(a => {
   shots = a || []; const b = load('best'), old = load('area') === 'upper' ? 1 : 2; // photos from the first version had no framing saved
-  for (const s of shots) { s.tier ??= old; s.url = URL.createObjectURL(s.blob); }
+  for (const s of shots) { s.tier ??= old; s.pose ??= 'fdb'; s.url = URL.createObjectURL(s.blob); }
   best = b && typeof b === 'object' ? b : b ? {[old]: b} : {};
+  for (const t of [0, 1, 2]) if (best[t]) { best['fdb:' + t] ??= best[t]; delete best[t]; } // from before there were other poses
 });
-const newest = () => shots.at(-1);
+const newest = () => shots.at(-1), slot = s => s.pose + ':' + s.tier, nameOf = s => (POSES.find(p => p.id === s.pose) || POSES[0]).name;
 
 async function capture(pct) {
   state = 'saving'; const t = tier; frame();
   anim($('flash'), [{opacity: .95}, {opacity: 0}], 320, 'ease-out'); beep(1046, .3); navigator.vibrate?.(40); speak(`Got it. ${pct} percent`);
-  const blob = await new Promise(r => view.toBlob(r, 'image/jpeg', .92)), s = {id: Date.now(), pct, blob, tier: t};
+  const blob = await new Promise(r => view.toBlob(r, 'image/jpeg', .92)), s = {id: Date.now(), pct, blob, tier: t, pose: P.id};
   const saved = tx('readwrite', o => o.put(s)); await ready;
   shots.push({...s, url: URL.createObjectURL(blob)});
-  if (!shots.some(x => x.id === best[t])) { best[t] = s.id; store('best', best); }
+  if (!shots.some(x => x.id === best[slot(s)])) { best[slot(s)] = s.id; store('best', best); }
   store('body2', body);
   if (state !== 'saving') return;
   noHold(); review(newest(), true, (await saved) == null);
@@ -394,27 +483,27 @@ async function review(s, fresh, unsaved) {
 }
 function score(n) { $('score').innerHTML = n + '<small>%</small>'; }
 function draw(unsaved) {
-  const s = shots.find(x => x.id === sel), b = s && shots.find(x => x.id === best[s.tier]), isBest = s && s === b;
+  const s = shots.find(x => x.id === sel), b = s && shots.find(x => x.id === best[slot(s)]), isBest = s && s === b;
   const when = x => new Date(x.id).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
   for (const id of ['pair', 'rTop', 'shotActs']) $(id).hidden = !s; $('empty').hidden = !!s;
   if (s) {
-    score(s.pct); $('rNote').innerHTML = `<b>${TIERS[s.tier]}</b>${when(s)}${unsaved ? '<br>Not saved. Download to keep it' : ''}`;
+    score(s.pct); $('rNote').innerHTML = `<b>${nameOf(s)}</b>${TIERS[s.tier]}<br>${when(s)}${unsaved ? '<br>Not saved. Download to keep it' : ''}`;
     $('imgShot').src = s.url; $('capShot').textContent = s.pct + '%'; $('capName').textContent = isBest ? 'Your best' : 'This shot';
     $('figBest').hidden = !b || isBest; $('pair').className = !b || isBest ? 'one' : '';
     if (b && !isBest) { $('imgBest').src = b.url; $('capBest').textContent = b.pct + '%'; }
     $('makeBest').hidden = isBest;
   }
-  $('strip').hidden = shots.length < 2;
+  $('nextPose').textContent = `Next: ${after(1).name.toLowerCase()}`; $('strip').hidden = shots.length < 2;
   $('strip').replaceChildren(...[...shots].reverse().map(x => {
-    const el = document.createElement('button'), im = new Image(); im.src = x.url; im.alt = `${TIERS[x.tier]}, ${x.pct}%, ${when(x)}`; el.append(im);
-    el.className = best[x.tier] === x.id ? 'best' : ''; el.setAttribute('aria-pressed', x.id === sel);
+    const el = document.createElement('button'), im = new Image(); im.src = x.url; im.alt = `${nameOf(x)}, ${TIERS[x.tier]}, ${x.pct}%, ${when(x)}`; el.append(im);
+    el.className = best[slot(x)] === x.id ? 'best' : ''; el.setAttribute('aria-pressed', x.id === sel);
     el.onclick = () => { hush(); if (sel === x.id) return; const l = $('strip').scrollLeft; sel = x.id; draw(); $('strip').scrollLeft = l; anim($('imgShot'), [{opacity: .3, transform: 'scale(.98)'}, {opacity: 1, transform: 'none'}], 200); }; return el;
   }));
 }
 function hush() { clearInterval(timer); fillA?.cancel(); $('nextT').textContent = stream ? 'Go again' : 'Start posing'; }
 function hideReview() { hush(); const r = $('review'); if (r.hidden) return; anim(r, [{transform: 'none'}, {transform: 'translateY(100%)'}], 240, glide).onfinish = () => { if (state !== 'review') r.hidden = true; }; }
 function resume() { state = 'idle'; hideReview(); stream ? begin() : start(); }
-function begin() { reset(); state = 'pose'; peek(); }
+function begin() { reset(); state = 'pose'; peek(); speak(P.name); saidAt = performance.now(); }
 
 /* ---------- Camera and start-up ---------- */
 let quiet = 0;
@@ -463,60 +552,75 @@ function stop() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stream) navigator.wakeLock?.request('screen').then(w => wake = w, () => {}); });
 
-$('start').onclick = start; $('stop').onclick = $('toHome').onclick = stop; $('next').onclick = resume;
+$('start').onclick = start; $('stop').onclick = $('toHome').onclick = stop; $('next').onclick = resume; $('nextPose').onclick = () => { pick(after(1)); resume(); };
 $('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { state = 'idle'; await openCam(); begin(); } catch { stop(); fail('Couldn’t switch cameras.'); } };
 $('shots').onclick = $('shots2').onclick = async () => { await ready; review(newest()); };
-$('makeBest').onclick = () => { hush(); best[shots.find(x => x.id === sel).tier] = sel; store('best', best); draw(); };
-$('save').onclick = () => { hush(); const s = shots.find(x => x.id === sel), a = document.createElement('a'); a.href = s.url; a.download = `front-double-biceps-${s.id}.jpg`; a.click(); };
+$('makeBest').onclick = () => { hush(); best[slot(shots.find(x => x.id === sel))] = sel; store('best', best); draw(); };
+$('save').onclick = () => { hush(); const s = shots.find(x => x.id === sel), a = document.createElement('a'); a.href = s.url; a.download = `${nameOf(s).toLowerCase().replaceAll(' ', '-')}-${s.id}.jpg`; a.click(); };
 let armed = 0;
 $('del').onclick = async () => {
   hush(); const id = sel, s = shots.find(x => x.id === id);
   if (armed !== id) { armed = id; $('del').textContent = 'Tap again'; setTimeout(() => { armed = 0; $('del').textContent = 'Delete'; }, 3000); return; }
   armed = 0; $('del').textContent = 'Delete'; await tx('readwrite', o => o.delete(id)); shots = shots.filter(x => x.id !== id);
-  if (best[s.tier] === id) { const same = shots.filter(x => x.tier === s.tier); if (same.length) best[s.tier] = same.reduce((a, b) => b.pct > a.pct ? b : a).id; else delete best[s.tier]; store('best', best); }
+  const k = slot(s); if (best[k] === id) { const same = shots.filter(x => slot(x) === k); if (same.length) best[k] = same.reduce((a, b) => b.pct > a.pct ? b : a).id; else delete best[k]; store('best', best); }
   sel = newest()?.id ?? null; draw();
 };
 
-/* ---------- Home figure: spring-driven, tap it to flex ---------- */
-const fig = $('fig'), f2 = fig.getContext('2d'), REST = {upperArm: -62, forearm: -80, thigh: 82, shin: 87};
-const J = {upperArm: spring(-62), forearm: spring(-80), flex: spring(), lift: spring()};
-let figRaf = 0, figT = 0, flexing = false, flexAt = 0;
-function figStart() { cancelAnimationFrame(figRaf); figT = performance.now(); flexAt = figT + 500; flexing = false; figRaf = requestAnimationFrame(drawFig); }
-$('figBox').onclick = () => { flexing = !flexing; flexAt = performance.now() + (flexing ? 2600 : 1400); };
-function drawFig(now) {
-  if ($('home').classList.contains('up') && now - figT > 0 && state === 'pose') return; // camera is up, save the battery
-  figRaf = calm ? 0 : requestAnimationFrame(drawFig);
-  const dt = clamp((now - figT) / 1000, .001, .05), c = f2, r = fig.getBoundingClientRect(), q = Math.min(devicePixelRatio, 2); figT = now;
-  if (fig.width !== Math.round(r.width * q) || fig.height !== Math.round(r.height * q)) { fig.width = r.width * q; fig.height = r.height * q; }
-  if (now > flexAt) { flexing = !flexing; flexAt = now + (flexing ? 2800 : 1300); }
-  const on = calm || flexing, A = {...REST};
-  if (calm) { J.upperArm.x = POSE.upperArm.deg; J.forearm.x = POSE.forearm.deg; J.flex.x = 1; }
-  // Elbows lead, fists follow through, then the squeeze
-  A.upperArm = step(J.upperArm, on ? POSE.upperArm.deg : REST.upperArm, dt, 95, 14);
-  A.forearm = step(J.forearm, on && J.upperArm.x > -35 ? POSE.forearm.deg : on ? -40 : REST.forearm, dt, 105, 13.5);
-  const fx = step(J.flex, on && J.forearm.x > 70 ? 1 : 0, dt, 190, 15), breath = calm ? 0 : Math.sin(now / 900) * .008;
-  const W = r.width, H = r.height, S = Math.min(W * .295, H * .335), top = {x: W / 2, y: Math.max(H * .3, S * 1.02) - breath * S * 1.5};
-  const p = pose(top, S, {upperArm: .84, forearm: .74, thigh: 1.25, shin: 1.1, torso: 1.42, hip: .24}, A);
-  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = 'round';
-  const paint = (fill = '#fff8ef') => { c.lineWidth = S * .045; c.strokeStyle = '#cf231b'; c.stroke(); c.fillStyle = fill; c.fill(); };
-  const limb = (a, b, r1, r2) => { const t = Math.atan2(b.y - a.y, b.x - a.x); c.beginPath(); c.arc(a.x, a.y, r1 * S, t + Math.PI / 2, t - Math.PI / 2); c.arc(b.x, b.y, r2 * S, t - Math.PI / 2, t + Math.PI / 2); c.closePath(); paint(); };
-  const X = v => top.x + v * S, Y = v => top.y + v * S;
-  for (const [, , , , , hip, kn, an] of SIDES) { limb(p[kn], p[an], .17, .09); limb(p[hip], p[kn], .27, .16); }
-  const lat = .56 + .07 * fx + breath, waist = .335 - .02 * fx; // V-taper opens as the pose lands
-  c.beginPath(); c.moveTo(X(-.17), Y(-.3)); c.quadraticCurveTo(X(-.2), Y(-.17), X(-.5), Y(-.13)); c.bezierCurveTo(X(-lat - .06), Y(.3), X(-lat + .02), Y(.6), X(-waist), Y(1.12)); c.quadraticCurveTo(X(-.35), Y(1.3), X(-.42), Y(1.5));
-  c.lineTo(X(.42), Y(1.5)); c.quadraticCurveTo(X(.35), Y(1.3), X(waist), Y(1.12)); c.bezierCurveTo(X(lat - .02), Y(.6), X(lat + .06), Y(.3), X(.5), Y(-.13)); c.quadraticCurveTo(X(.2), Y(-.17), X(.17), Y(-.3)); c.closePath(); paint();
-  c.lineWidth = S * .03; c.strokeStyle = '#cf231b'; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(X(0), Y(.02)); c.lineTo(X(0), Y(1.12)); c.stroke();
-  for (const s of [1, -1]) { c.beginPath(); c.moveTo(X(0), Y(.44)); c.quadraticCurveTo(X(s * .3), Y(.56), X(s * .46), Y(.3)); c.stroke(); for (const y of [.68, .88]) { c.beginPath(); c.moveTo(X(s * .05), Y(y)); c.lineTo(X(s * .19), Y(y - .02)); c.stroke(); } }
-  c.beginPath(); c.moveTo(X(-.4), Y(1.3)); c.quadraticCurveTo(X(0), Y(1.4), X(.4), Y(1.3)); c.lineTo(X(.47), Y(1.53)); c.quadraticCurveTo(X(.16), Y(1.58), X(.06), Y(1.8)); c.lineTo(X(-.06), Y(1.8)); c.quadraticCurveTo(X(-.16), Y(1.58), X(-.47), Y(1.53)); c.closePath(); paint('#17110f');
-  for (const [, s, sh, el, wr] of SIDES) {
-    limb(p[el], p[wr], .135, .08); c.beginPath(); c.arc(p[wr].x, p[wr].y, S * .115, 0, 7); paint();
-    const t = Math.atan2(p[el].y - p[sh].y, p[el].x - p[sh].x), m = {x: p[sh].x + (p[el].x - p[sh].x) * .56, y: p[sh].y + (p[el].y - p[sh].y) * .56}, n = {x: Math.sin(t) * s, y: -Math.cos(t) * s};
-    if (fx > .02) { c.beginPath(); c.ellipse(m.x + n.x * S * .1 * fx, m.y + n.y * S * .1 * fx, S * .25, Math.max(.01, S * (.12 + .07 * fx)), t, 0, 7); paint(); }
-    limb(p[sh], p[el], .19, .13); c.beginPath(); c.arc(p[sh].x + s * S * .02, p[sh].y + S * .02, S * (.225 + .012 * fx), 0, 7); paint();
-  }
-  c.beginPath(); c.ellipse(X(0), Y(-.56), S * .205, S * .27, 0, 0, 7); paint();
+/* ---------- Home: pose picker. The outline morphs from one pose to the next ---------- */
+const HERO = {upperArm: .8, forearm: .7, thigh: 1.18, shin: 1.12, torso: 1.45, hip: .27}, HEAD = 0, JOINTS = [HEAD, ...ARMS, ...HIPS, ...LEGS];
+const after = n => POSES[(POSES.indexOf(P) + n + POSES.length) % POSES.length];
+function layout(Q) { // joints in shoulder widths, centered on 0
+  const p = build(Q, {x: 0, y: 0}, 1, HERO, 1, {x: Q.id === 'sc' ? -.3 : -.2, y: 0}); p[HEAD] = {x: Q.view === 'side' ? .1 : 0, y: -.58}; return p;
 }
+const flat = (p, i) => `${(p[i].x * 10).toFixed(1)} ${(p[i].y * 10).toFixed(1)}`;
+for (const Q of POSES) {
+  const p = layout(Q), b = document.createElement('button'); b.setAttribute('aria-label', Q.name); b.dataset.id = Q.id;
+  b.innerHTML = `<svg viewBox="-14 -9 28 48" stroke-width="2.3" aria-hidden="true">${linesFor(Q, 1).map(([a, c, , , far]) => `<path d="M${flat(p, a)}L${flat(p, c)}" ${far ? 'opacity=".45"' : ''}/>`).join('')}<circle cx="${p[HEAD].x * 10}" cy="-5.8" r="2" fill="currentColor"/>${Q.view === 'back' ? '<path d="M0 0V14.5"/>' : ''}</svg>`;
+  b.onclick = () => pick(Q); $('picker').append(b);
+}
+const fig = $('fig'), f2 = fig.getContext('2d'), M = {}, fade = {spine: spring()};
+for (const i of JOINTS) M[i] = {x: spring(layout(P)[i].x), y: spring(layout(P)[i].y)};
+let figRaf = 0, figT = 0;
+function pick(Q, first) {
+  const dir = POSES.indexOf(Q) >= POSES.indexOf(P) ? 1 : -1, same = Q === P; P = Q; store('pose', Q.id); turn(near);
+  for (const b of $('picker').children) b.setAttribute('aria-pressed', b.dataset.id === Q.id);
+  const b = $('picker').querySelector('[aria-pressed=true]'), box = $('picker'); box.scrollTo({left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: first || calm ? 'auto' : 'smooth'});
+  $('title').innerHTML = `<span>${Q.name}</span>`; $('tip').textContent = Q.tip; fig.setAttribute('aria-label', 'Outline of the ' + Q.name.toLowerCase() + ' pose');
+  if (!first && !same) { anim($('title').firstChild, [{opacity: 0, transform: `translateX(${dir * 28}px)`}, {opacity: 1, transform: 'none'}], 260); }
+  if (calm) requestAnimationFrame(drawFig);
+}
+let swipe = null;
+$('figBox').onpointerdown = e => { swipe = e.clientX; };
+$('figBox').onpointerup = e => { if (swipe === null) return; const d = e.clientX - swipe; swipe = null; pick(after(d > 30 ? -1 : 1)); }; // swipe either way, or tap for the next one
+$('figBox').onpointercancel = () => { swipe = null; };
+function figStart() { cancelAnimationFrame(figRaf); figT = performance.now(); figRaf = requestAnimationFrame(drawFig); }
+function drawFig(now) {
+  if ($('home').classList.contains('up') && state === 'pose') return; // camera is up, save the battery
+  figRaf = calm ? 0 : requestAnimationFrame(drawFig);
+  const dt = clamp((now - figT) / 1000, .001, .05), c = f2, r = fig.getBoundingClientRect(), q = Math.min(devicePixelRatio, 2), to = layout(P); figT = now;
+  if (fig.width !== Math.round(r.width * q) || fig.height !== Math.round(r.height * q)) { fig.width = Math.round(r.width * q); fig.height = Math.round(r.height * q); }
+  const p = {};
+  for (const i of JOINTS) { // shoulders lead, hands and feet follow through
+    const far = [15, 16, 27, 28].includes(i) ? 2 : [13, 14, 25, 26].includes(i) ? 1 : 0, k = [330, 230, 165][far], d = [30, 23, 18][far];
+    if (calm) { M[i].x.x = to[i].x; M[i].y.x = to[i].y; } else { step(M[i].x, to[i].x, dt, k, d); step(M[i].y, to[i].y, dt, k, d); }
+    p[i] = {x: M[i].x.x, y: M[i].y.x};
+  }
+  const lift = calm ? 0 : Math.sin(now / 1100) * .012; for (const i of [HEAD, ...ARMS]) p[i].y -= lift;
+  const W = r.width, H = r.height, U = Math.min(W / 2.9, (H - 14) / 3.55), ox = W / 2, oy = 14 + U * .95;
+  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, W, H); c.translate(ox, oy); c.scale(U, U); c.lineCap = c.lineJoin = 'round';
+  const on = new Map(linesFor(P, 1).map(l => [l[0] + '-' + l[1], l[4] ? .4 : 1]));
+  for (const Q of [POSES[0], POSES[2]]) for (const [a, b] of linesFor(Q, 1)) fade[a + '-' + b] ??= spring(on.get(a + '-' + b) || 0);
+  const seg = (a, b, al, w) => { c.globalAlpha = clamp(al, 0, 1); c.lineWidth = w; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); };
+  c.strokeStyle = c.fillStyle = '#fff8ef';
+  for (const k in fade) step(fade[k], k === 'spine' ? +(P.view === 'back') : on.get(k) || 0, dt, 200, 26);
+  // Body: one shape, so overlapping limbs don't show
+  c.globalAlpha = .24; c.lineWidth = .36; c.beginPath();
+  for (const k in fade) if (k !== 'spine' && fade[k].x > .9) { const [a, b] = k.split('-'); c.moveTo(p[a].x, p[a].y); c.lineTo(p[b].x, p[b].y); }
+  c.stroke();
+  for (const k in fade) { const v = fade[k].x, [a, b] = k.split('-'); if (v < .02) continue; if (k === 'spine') seg(mid(p[11], p[12]), mid(p[23], p[24]), v, .05); else { if (v <= .9) seg(p[a], p[b], v * .24, .36); seg(p[a], p[b], v, .08); } }
+  c.globalAlpha = .24; c.beginPath(); c.arc(p[HEAD].x, p[HEAD].y, .34, 0, 7); c.fill(); c.globalAlpha = 1; c.lineWidth = .08; c.beginPath(); c.arc(p[HEAD].x, p[HEAD].y, .2, 0, 7); c.stroke();
+}
+pick(P, true);
 figStart(); addEventListener('resize', () => { if (calm) requestAnimationFrame(drawFig); });
 document.fonts?.ready.then(() => { if (calm) requestAnimationFrame(drawFig); });
 }
