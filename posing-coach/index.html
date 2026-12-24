@@ -51,7 +51,9 @@ button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outl
 #copy{padding:14px 20px calc(var(--b) + 2px);background:var(--red);position:relative;display:grid;gap:12px}
 h1{font-size:clamp(34px,10.4vw,84px);min-height:1.84em;display:flex;align-items:end}
 #figBox{touch-action:pan-y}
-#tip{min-height:2.9em}
+#tip{min-height:2.9em;padding:0;border-radius:6px;text-align:left;font-weight:500;line-height:1.45;max-width:40ch;display:block;justify-self:start}#tip:active{transform:none;opacity:.7}#tip u{font-weight:700;text-underline-offset:3px;white-space:nowrap}
+#how ol{margin:0 0 18px;padding:0;list-style:none;counter-reset:n;display:grid;gap:11px}#how li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;line-height:1.35}#how li::before{content:counter(n);font-weight:850;font-size:20px;line-height:1.15;color:var(--gold)}
+#how h3{margin:0 0 5px;font-size:18px;font-weight:750}#how p{margin:0 0 18px;color:var(--dim);font-size:16px}
 #picker{display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none;scroll-padding:0 40%}
 #picker button{flex:none;width:84px;height:94px;padding:7px 2px 6px;display:grid;grid-template-rows:1fr auto;gap:4px;font-size:13px;line-height:1.1;letter-spacing:-.01em;border-radius:14px;background:#a81812;color:var(--paper)}
 #picker button[aria-pressed=true]{background:var(--paper);color:var(--red)}
@@ -142,7 +144,7 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
   <div id="figBox"><canvas id="fig" role="img"></canvas></div>
   <div id="copy">
     <h1 id="title" aria-live="polite"></h1>
-    <p id="tip"></p>
+    <button id="tip" aria-haspopup="dialog"></button>
     <div id="picker" role="group" aria-label="Choose a pose"></div>
     <div id="err" role="alert" hidden></div>
     <div class="go"><button class="main" id="start"><span id="startT">Start posing</span></button><button class="main alt" id="startAll"><span>Run all 8</span></button></div>
@@ -176,6 +178,11 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
   <button class="main">Done</button>
 </form></dialog>
 
+<dialog id="how" aria-labelledby="howH"><form method="dialog">
+  <h2 id="howH"></h2><ol id="howL"></ol><h3>Good to know</h3><p id="howN"></p>
+  <button class="main">Got it</button>
+</form></dialog>
+
 <script>
 {
 /* ---------- The poses. Edit these numbers to change a target. ----------
@@ -184,26 +191,50 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
    Side poses, arms and torso: 0 = straight ahead of you, 90 = up, -90 = down.
    Legs: 90 = straight down; smaller = wider stance (front/back) or further ahead of you (side). */
 const FIST = ['Curl your {} fist in', 'Open your {} arm'], WAIST = ['Set your {} hand on your waist'];
+// Positions checked against the IFBB and NPC rulebooks, the WNBF pose guide and coaching guides.
+// steps = set up from the floor up. note = where the sources disagree.
 const POSES = [
-  {id: 'fdb', name: 'Front double biceps', short: 'Front biceps', view: 'front', start: 'Bring your arms up', squeeze: 'Flex hard', tip: 'Elbows just above shoulder height, fists curled in and turned down.',
-    upper: [10, 11], fore: [122, 15], thigh: [80, 11], shin: [86, 11], foreCue: FIST, look: ['Fists turned down so the biceps peak', 'Lats still wide under your arms', 'Waist pulled in, quads tight']},
-  {id: 'fls', name: 'Front lat spread', short: 'Front lats', view: 'front', start: 'Hands to your waist', squeeze: 'Flare your lats', tip: 'Fists on your waist, elbows wide, feet close together.',
-    upper: [-48, 13], fore: [-140, 20], thigh: [87, 8], shin: [90, 8], foreCue: WAIST, look: ['Lats visible past your ribs on both sides', 'Shoulders down, not shrugged', 'Chest lifted']},
-  {id: 'sc', name: 'Side chest', short: 'Side chest', view: 'side', start: 'Bend the arm nearest the camera', squeeze: 'Chest up and squeeze', tip: 'Either side. Near elbow at a right angle, other hand gripping that wrist, near knee bent.',
-    upper: [-96, 20], fore: [4, 20], torso: [92, 11], thigh: [70, 15], shin: [108, 16], grip: 1,
-    foreCue: ['Raise your forearm level', 'Lower your fist to a right angle'], legCue: ['Ease your near leg back', 'Bend your near knee'], look: ['Rib cage high, shoulder down', 'Near arm pressed into your side so it looks full', 'Calf and hamstring flexed on the near leg']},
-  {id: 'bdb', name: 'Back double biceps', short: 'Back biceps', view: 'back', start: 'Bring your arms up', squeeze: 'Flex hard', tip: 'Back to the camera, one foot behind on its toes. Listen for the cues.',
-    upper: [10, 11], fore: [122, 15], thigh: [82, 13], shin: [88, 13], foreCue: FIST, look: ['Shoulder blades pulled in to show detail', 'Rear calf and hamstring flexed', 'Slight lean back, not a big one']},
-  {id: 'bls', name: 'Back lat spread', short: 'Back lats', view: 'back', start: 'Hands to your waist', squeeze: 'Flare your lats', tip: 'Back to the camera, fists on your waist, elbows as wide as they go.',
-    upper: [-46, 13], fore: [-139, 20], thigh: [87, 8], shin: [90, 8], foreCue: WAIST, look: ['Lats open evenly left and right', 'Upper back rounded slightly to spread', 'Calves flexed']},
-  {id: 'st', name: 'Side triceps', short: 'Side triceps', view: 'side', start: 'Near arm down and back', squeeze: 'Lock it out', tip: 'Either side. Near arm locked straight, wrist held behind you by your other hand.',
-    upper: [-104, 13], fore: [-99, 14], torso: [91, 9], thigh: [74, 15], shin: [97, 15],
-    foreCue: ['Lock your arm out straight'], legCue: ['Ease your near leg back', 'Bend your near knee'], look: ['Triceps pressed and showing its horseshoe', 'Chest up, waist tight', 'Shoulder rolled back, not hunched']},
-  {id: 'at', name: 'Abdominals and thighs', short: 'Abs and thighs', view: 'front', start: 'Hands behind your head', squeeze: 'Exhale and crunch', tip: 'Hands behind your head, one leg forward, then crunch down and hold.',
-    upper: [58, 24], fore: [181, 30], thigh: [83, 13], shin: [88, 13], hidden: 1, foreCue: ['Tuck your {} hand behind your head'], look: ['All the air out, abs crunched down', 'Front quad flexed hard', 'Elbows back enough to open your lats']},
-  {id: 'mm', name: 'Most muscular', short: 'Most muscular', view: 'front', start: 'Fists in front of your waist', squeeze: 'Squeeze everything', tip: 'The crab version: shoulders rounded, elbows out, fists driving together.',
-    upper: [-58, 15], fore: [-160, 22], thigh: [82, 12], shin: [88, 12], foreCue: ['Drive your {} fist to the middle'], look: ['Traps up, shoulders rounded forward', 'Chest squeezed together', 'Quads flexed']}
+  {id: 'fdb', name: 'Front double biceps', short: 'Front biceps', view: 'front', start: 'Bring your arms up', squeeze: 'Flex hard', tip: 'Elbows level with your shoulders or just above, fists turned down.',
+    upper: [9, 11], fore: [120, 17], thigh: [80, 14], shin: [85, 14], foreCue: FIST,
+    steps: ['Face the judges. Set one leg forward and out to the side, or stand shoulder-width with toes out.', 'Soften your knees and flex your quads and calves.', 'Lift your chest and flare your lats before your arms go up.', 'Raise your elbows to shoulder height or just above, and bring them slightly forward.', 'Curl your fists in to about ear height and turn them down.'],
+    look: ['Shoulders down, not shrugged', 'Elbows slightly forward so your lats stay wide', 'Legs flexed, not just your arms'], note: 'The IFBB asks for one leg forward and to the side. The WNBF also accepts an even stance. Either passes here.'},
+  {id: 'fls', name: 'Front lat spread', short: 'Front lats', view: 'front', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows out and forward, chest high.',
+    upper: [-48, 14], fore: [-140, 20], thigh: [87, 9], shin: [90, 9], foreCue: WAIST,
+    steps: ['Face the judges with your feet in line and close together, toes slightly out.', 'Flex your quads with soft knees.', 'Set your fists on your waist, thumbs hooked at your obliques.', 'Lift your chest and keep your shoulders down.', 'Push your elbows forward and out to open your lats.'],
+    look: ['Elbows forward, never behind you', 'Chest tall, not caved in to fake width', 'Shoulders down and waist tight'], note: 'The IFBB wants feet no more than 15 cm apart and bans pulling up your trunks. Many coaches teach shoulder-width.'},
+  {id: 'sc', name: 'Side chest', short: 'Side chest', view: 'side', start: 'Bend the arm nearest the camera', squeeze: 'Chest up, push into your grip', tip: 'Near arm at a right angle, other hand gripping that wrist, near knee bent.',
+    upper: [-96, 20], fore: [4, 20], torso: [92, 11], thigh: [73, 18], shin: [103, 19], grip: 1,
+    foreCue: ['Raise your forearm level', 'Lower your fist to a right angle'], legCue: ['Ease your near leg back', 'Bend your near knee'],
+    steps: ['Turn your better side to the judges and press your legs together.', 'Bend your near knee and come up on those toes to show the calf.', 'Bend your near arm to a right angle with a closed fist, forearm about level.', 'Reach across and grip that wrist with your other hand.', 'Lift your rib cage, twist your chest slightly to the judges, and push your arm up against the grip.'],
+    look: ['Rib cage high, chest leading the pose', 'Near shoulder down, not shrugged', 'Calf and hamstring flexed on the near leg'], note: 'The IFBB and WNBF raise the near heel. Some coaches keep that foot flat and raise the back one. Either passes here.'},
+  {id: 'bdb', name: 'Back double biceps', short: 'Back biceps', view: 'back', start: 'Bring your arms up', squeeze: 'Spread your back and flex', tip: 'One foot back on its toes, elbows level or just above your shoulders.',
+    upper: [10, 11], fore: [120, 17], thigh: [82, 14], shin: [88, 15], foreCue: FIST,
+    steps: ['Face away. Set one foot back on its toes and drive it down to flex the calf.', 'Tighten your hamstrings and glutes.', 'Open your lats and keep your shoulder blades apart.', 'Raise your elbows to shoulder height or just above.', 'Curl your fists to about ear height and turn your wrists as in the front pose.'],
+    look: ['Shoulder blades open, not pinched together', 'Back calf, hamstrings and glutes flexed', 'Standing tall, with a slight lean back at most'], note: 'Many coaches teach a slight lean toward the judges. One judging overview calls any lean a fault, so keep it small.'},
+  {id: 'bls', name: 'Back lat spread', short: 'Back lats', view: 'back', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows wide, low and slightly forward.',
+    upper: [-47, 14], fore: [-140, 20], thigh: [86, 10], shin: [90, 11], foreCue: WAIST,
+    steps: ['Face away. Show the opposite calf from your back double biceps.', 'Tighten your hamstrings and glutes.', 'Set your fists on your waist, thumbs pressing into your obliques.', 'Keep your chest up and round your upper back slightly.', 'Push your elbows wide and slightly forward to pull your shoulder blades apart.'],
+    look: ['Elbows low, well under chest height', 'Lats open evenly left and right', 'Opposite calf showing from the last back pose'], note: 'The IFBB keeps your feet in line, up to 15 cm apart. The WNBF and most coaches set one foot back on its toes. Either passes here.'},
+  {id: 'st', name: 'Side triceps', short: 'Side triceps', view: 'side', start: 'Near arm straight down', squeeze: 'Lock it out', tip: 'Near arm straight and tight to your side, wrist held behind your back.',
+    upper: [-101, 13], fore: [-98, 13], torso: [91, 9], thigh: [76, 17], shin: [97, 18],
+    foreCue: ['Lock your arm out straight'], legCue: ['Ease your near leg back', 'Bend your near knee'],
+    steps: ['Turn your better side to the judges with both knees bent and your legs together.', 'Keep your near foot flat and come up on the toes of the far one.', 'Reach behind your back and grip your near wrist, or link your fingers.', 'Straighten your near arm fully and press it back against your grip.', 'Lift your chest, twist slightly to the judges, and tighten your abs.'],
+    look: ['Arm fully locked, elbow tight to your body', 'Triceps pressed but not squashed flat', 'Chest up, abs tight'], note: 'The IFBB keeps the near foot flat and raises the far heel. The WNBF raises the near heel. Either passes here.'},
+  {id: 'at', name: 'Abdominals and thighs', short: 'Abs and thighs', view: 'front', start: 'Hands behind your head', squeeze: 'Exhale and crunch', tip: 'Hands behind your head, one leg forward, exhale and crunch.',
+    upper: [58, 24], fore: [181, 30], thigh: [83, 14], shin: [88, 14], hidden: 1, foreCue: ['Tuck your {} hand behind your head'],
+    steps: ['Face the judges and set your better leg forward.', 'Flex that thigh hard and keep your back leg tight.', 'Put both hands behind your head, elbows wide.', 'Bring your elbows slightly forward so your lats flare.', 'Breathe all the way out and crunch your torso slightly forward.'],
+    look: ['Abs crunched, not a stomach vacuum', 'Lats flared, elbows slightly forward', 'Hands resting, not pulling your head down'], note: 'The one-arm version only counts if the head judge asks for it.'},
+  {id: 'mm', name: 'Most muscular', short: 'Most muscular', view: 'front', thigh: [82, 13], shin: [87, 13], squeeze: 'Squeeze everything', note: 'You can pick your version, so choose the one that suits you in Settings. It’s on the NPC list, but not among the IFBB’s seven.'}
 ];
+/* Most muscular is the athlete's choice. hands = how close the fists should be, in shoulder widths */
+const MM = {
+  crab: {start: 'Fists in front of your waist', tip: 'Crab: lean in slightly, elbows out, fists almost touching at your navel.', upper: [-56, 15], fore: [-158, 22], hands: .85, foreCue: ['Drive your {} fist to the middle'],
+    steps: ['Face the judges, one leg slightly forward, knees soft and turned out.', 'Lean forward slightly from the hips.', 'Bring your fists together at about navel height, a few inches apart.', 'Round your shoulders forward and drive your traps up.', 'Squeeze your chest and flex your legs.'], look: ['Traps up, shoulders rolled forward', 'Abs still visible, not hidden by leaning too far', 'Legs flexed']},
+  hips: {start: 'Hands on your hips', tip: 'Hands on hips: stand tall, elbows forward, shoulders rolled in.', upper: [-50, 15], fore: [-134, 22], foreCue: ['Set your {} hand on your hip'],
+    steps: ['Face the judges, legs together or one slightly forward.', 'Put your hands on your hips and rotate them down.', 'Roll your shoulders and elbows forward.', 'Lean in slightly and crunch your abs.', 'Flex everything, quads included.'], look: ['Elbows as far forward as they go', 'Abs crunched and quads flexed', 'Chest and delts tight']},
+  clasp: {start: 'Hands together at your waist', tip: 'Clasped: stand tall, hands together in front of your waist.', upper: [-70, 13], fore: [-150, 24], hands: .55, foreCue: ['Bring your {} hand to the middle'],
+    steps: ['Face the judges, one leg slightly forward, knees turned out a little.', 'Stand tall and bring your hands together in front of your waist.', 'Grip one wrist and pull, or press your fists together.', 'Roll your shoulders forward and lift your traps.', 'Flex your chest, arms, abs and legs.'], look: ['Hands pulling or pressing hard', 'Traps and delts lifted', 'Abs and legs flexed']}
+};
 const REVIEW_SECONDS = 12, RUN_SECONDS = 7; // photos close by themselves so you can stay in position
 const SETTLE = 1200;     // ms to squeeze before the hold starts
 const GIVE_UP = 45;      // seconds on one pose before a run-through moves on
@@ -223,17 +254,20 @@ const ease = 'cubic-bezier(.23,1,.32,1)', glide = 'cubic-bezier(.32,.72,0,1)';
 const anim = (el, kf, duration, easing = ease, more) => el.animate(kf, {duration: calm ? 1 : duration, easing, ...more});
 
 /* ---------- Settings ---------- */
-const OPTS = {tol: ['Strictness', [['1.5', 'Easy'], ['1', 'Normal'], ['.65', 'Strict']], '1'], hold: ['Hold time', [['1', '1s'], ['2', '2s'], ['4', '4s'], ['8', '8s']], '2'], voice: ['Voice cues', [['1', 'On'], ['0', 'Off']], '1']};
+const OPTS = {tol: ['Strictness', [['1.5', 'Easy'], ['1', 'Normal'], ['.65', 'Strict']], '1'], hold: ['Hold time', [['1', '1s'], ['2', '2s'], ['4', '4s'], ['8', '8s']], '2'], mm: ['Most muscular', [['crab', 'Crab'], ['hips', 'On hips'], ['clasp', 'Clasped']], 'crab'], voice: ['Voice cues', [['1', 'On'], ['0', 'Off']], '1']};
 const set = {};
 for (const k in OPTS) {
   const [name, list, def] = OPTS[k], saved = load(k); set[k] = list.some(o => o[0] === saved) ? saved : def;
   const f = document.createElement('fieldset');
   f.innerHTML = `<legend>${name}</legend><div class="seg"><b style="width:calc((100% - 8px)/${list.length})"></b>${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}" ${v === set[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
   const move = () => f.querySelector('b').style.transform = `translateX(${100 * list.findIndex(o => o[0] === set[k])}%)`;
-  f.onchange = e => { set[k] = e.target.value; store(k, set[k]); move(); }; move(); $('opts').append(f);
+  f.onchange = e => { set[k] = e.target.value; store(k, set[k]); move(); if (k === 'mm') { setMM(); $('picker').querySelector('[data-id=mm] svg').outerHTML = glyph(POSES[7]); pick(POSES[7]); } }; move(); $('opts').append(f);
 }
-$('setB').onclick = () => { $('settings').showModal(); anim($('settings'), [{transform: 'translateY(100%)'}, {transform: 'none'}], 300, glide); };
-$('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
+const setMM = () => Object.assign(POSES[7], {hands: 0}, MM[set.mm]); setMM();
+const sheet = d => { d.showModal(); d.scrollTop = 0; anim(d, [{transform: 'translateY(100%)'}, {transform: 'none'}], 300, glide); };
+$('setB').onclick = () => sheet($('settings'));
+$('tip').onclick = () => { $('howH').textContent = P.name; $('howL').innerHTML = P.steps.map(t => `<li>${t}</li>`).join(''); $('howN').textContent = P.note; sheet($('how')); };
+for (const d of [$('settings'), $('how')]) d.onclick = e => { if (e.target === d) d.close(); };
 
 /* ---------- Body model. side +1 = your left (right half of the raw camera image) ---------- */
 const SIDES = [['left', 1, 11, 13, 15, 23, 25, 27], ['right', -1, 12, 14, 16, 24, 26, 28]];
@@ -256,6 +290,7 @@ function checksFor(P, near) {
     {id: n + 'Fore', tier: 0, s: k, a: el, b: wr, goal: P.fore, cue: t(P.foreCue), fore: n + 'Upper', hidden: P.hidden},
     {id: n + 'Thigh', tier: 2, s: k, a: hip, b: kn, leg: 1, goal: P.thigh, cue: t(['Bring your {} knee in', 'Move your {} knee out'])},
     {id: n + 'Shin', tier: 2, s: k, a: kn, b: an, leg: 1, goal: P.shin, cue: t(['Bring your {} foot in', 'Step your {} foot out'])}); }
+  if (P.hands) out.push({id: 'hands', tier: 0, grip: [15, 16], goal: [0, P.hands], cue: two(['Bring your hands together']), hidden: 1});
   out.push({id: 'torso', tier: 1, s: v, goal: [90, 6], cue: ['Lean to your right', 'Lean to your left']});
   return out;
 }
@@ -522,8 +557,9 @@ const newest = id => shots.filter(s => !id || s.pose === id).at(-1), slot = s =>
 function grade(res) { // every limb in range scores at least 90
   const g = res.filter(r => !r.unseen && !r.l.grip); return Math.round(g.reduce((s, r) => { const a = acc?.d[r.l.id], d = a ? a[0] / a[1] : r.diff; return s + clamp(100 - 10 * Math.abs(d) / r.l.goal[1], 60, 100); }, 0) / g.length);
 }
+const poseOf = s => { const Q = POSES.find(p => p.id === s.pose); return Q.id === 'mm' && s.data ? {...Q, hands: 0, ...MM[s.data.mm || 'crab']} : Q; };
 function advise(s) {
-  const Q = POSES.find(p => p.id === s.pose), D = s.data; if (!D) return null;
+  const Q = poseOf(s), D = s.data; if (!D) return null;
   const out = [], good = [], list = checksFor(Q, D.near), d = D.d, pairs = {upper: ['Upper', 'elbow', 'elbows'], fore: ['Fore', 'fist', 'fists']}, used = new Set();
   const deg = x => Math.max(1, Math.round(Math.abs(x)));
   if (Q.view !== 'side') for (const [key, one, many] of Object.values(pairs)) {
@@ -533,7 +569,7 @@ function advise(s) {
     else if (Math.abs(L) < tol * .4 && Math.abs(R) < tol * .4) good.push(key === 'Upper' ? 'even elbows' : 'matching arm angles');
   }
   for (const l of list) {
-    if (used.has(l.id) || d[l.id] === undefined || l.grip) continue; const v = d[l.id], tol = l.goal[1];
+    if (used.has(l.id) || d[l.id] === undefined || l.grip || Q.hidden && l.tier === 0 && l.b) continue; /* no rulebook sets an elbow height for hands-behind-head */ const v = d[l.id], tol = l.goal[1];
     if (Math.abs(v) < Math.max(l.id === 'level' ? 2 : 4, tol * .55)) { if (l.id === 'level') good.push('level shoulders'); if (l.id === 'torso') good.push(Q.view === 'side' ? 'upright torso' : 'centered torso'); continue; }
     let text = l.cue[v < 0 ? 0 : 1]; const twin = l.id.startsWith('left') ? 'right' + l.id.slice(4) : null;
     if (twin && d[twin] !== undefined && !used.has(twin) && d[twin] < 0 === v < 0 && Math.abs(d[twin]) >= Math.max(4, tol * .55)) { text = both(text); used.add(twin); }
@@ -551,7 +587,7 @@ function advise(s) {
 async function capture(res) {
   state = 'saving'; const pct = grade(res), t = tier, W = view.width, H = view.height, mir = facing === 'user', X = x => (mir ? W - x : x) / W; frame();
   const sd = v => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
-  const data = {near, d: Object.fromEntries(Object.entries(acc.d).map(([k, [a, n]]) => [k, a / n])), unseen: res.filter(r => r.unseen).map(r => r.l.id), sway: Math.hypot(sd(acc.x), sd(acc.y)),
+  const data = {near, mm: P.id === 'mm' ? set.mm : undefined, d: Object.fromEntries(Object.entries(acc.d).map(([k, [a, n]]) => [k, a / n])), unseen: res.filter(r => r.unseen).map(r => r.l.id), sway: Math.hypot(sd(acc.x), sd(acc.y)),
     at: {x: X(top.x), y: top.y / H, u: S / W, ar: W / H}, you: checks.filter(l => l.b && l.tier <= t && vis[l.a] && vis[l.b]).map(l => [X(pts[l.a].x), pts[l.a].y / H, X(pts[l.b].x), pts[l.b].y / H, l.id])};
   const s = {id: Date.now(), pct, tier: t, pose: P.id, data}, tip = advise(s)?.find(n => !n.ok && !n.dim);
   anim($('flash'), [{opacity: .95}, {opacity: 0}], 320, 'ease-out'); beep(1046, .3); navigator.vibrate?.(40);
@@ -575,7 +611,7 @@ function crop(el, s, withLines) {
   const c = frameFor(s), im = new Image(); im.src = s.url; im.alt = `${nameOf(s)}, ${s.pct}%`; el.style.setProperty('--ar', AR(s)); if (el.id) $('pair').style.setProperty('--ar', AR(s));
   if (c) Object.assign(im.style, {width: 100 / c.w + '%', height: 100 / c.h + '%', left: -100 * c.x / c.w + '%', top: -100 * c.y / c.h + '%'}); else im.className = 'plain';
   el.replaceChildren(im);
-  if (c && withLines) { const w = .03, k = 1 / (c.h / c.w / s.data.at.ar), off = Object.fromEntries(checksFor(POSES.find(p => p.id === s.pose), s.data.near).map(l => [l.id, Math.abs(s.data.d[l.id] ?? 0) >= Math.max(4, l.goal[1] * .55)]));
+  if (c && withLines) { const w = .03, k = 1 / (c.h / c.w / s.data.at.ar), off = Object.fromEntries(checksFor(poseOf(s), s.data.near).map(l => [l.id, Math.abs(s.data.d[l.id] ?? 0) >= Math.max(4, l.goal[1] * .55)]));
     el.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1 ${1 / k}" preserveAspectRatio="none" style="opacity:${showLines ? 1 : 0}" stroke-linecap="round">${[['#17110f', w], ['', w * .55]].map(([col, q]) => s.data.you.map(([x, y, X, Y, id]) => `<line x1="${(x - c.x) / c.w}" y1="${(y - c.y) / c.h / k}" x2="${(X - c.x) / c.w}" y2="${(Y - c.y) / c.h / k}" stroke="${col || (off[id] ? '#ffc233' : '#35e888')}" stroke-width="${q}"/>`).join('')).join('')}</svg>`); }
   return im;
 }
@@ -610,7 +646,7 @@ function draw(unsaved) {
   $('figBest').hidden = !b || isBest; $('pair').className = !b || isBest ? 'one' : '';
   if (b && !isBest) { crop($('cropBest'), b, true); $('capBest').textContent = b.pct + '%'; } crop($('cropShot'), s, true);
   $('makeBest').hidden = isBest; $('linesB').hidden = !s.data;
-  const notes = advise(s), Q = POSES.find(p => p.id === s.pose);
+  const notes = advise(s), Q = poseOf(s);
   $('notes').innerHTML = '<h3>Form notes</h3>' + (notes ? notes.map(n => `<div class="note ${n.ok ? 'ok' : n.dim ? 'dim' : ''}"><i></i><div><b>${n.t}</b><span>${n.x}</span></div></div>`).join('') : '<div class="note dim"><i></i><div><b>None for this one</b><span>It was taken before form notes existed. Your next shot will have them.</span></div></div>');
   $('looks').innerHTML = `<h3>Check these yourself</h3><p>The tracker sees joints, not muscle.</p><ul>${Q.look.map(t => `<li>${t}</li>`).join('')}</ul>`;
   const order = [...shots].reverse().sort((a, b) => (b.pose === s.pose) - (a.pose === s.pose)); $('strip').hidden = shots.length < 2;
@@ -732,7 +768,7 @@ function pick(Q, first) {
   const dir = POSES.indexOf(Q) >= POSES.indexOf(P) ? 1 : -1, same = Q === P; P = Q; store('pose', Q.id); turn(near);
   for (const b of $('picker').children) b.setAttribute('aria-pressed', b.dataset.id === Q.id);
   const b = $('picker').querySelector('[aria-pressed=true]'), box = $('picker'); box.scrollTo({left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: first || calm ? 'auto' : 'smooth'});
-  $('title').innerHTML = `<span>${Q.name}</span>`; $('tip').textContent = Q.tip; fig.setAttribute('aria-label', 'Outline of the ' + Q.name.toLowerCase() + ' pose');
+  $('title').innerHTML = `<span>${Q.name}</span>`; $('tip').innerHTML = `${Q.tip} <u>Full steps</u>`; fig.setAttribute('aria-label', 'Outline of the ' + Q.name.toLowerCase() + ' pose');
   if (!first && !same) { anim($('title').firstChild, [{opacity: 0, transform: `translateX(${dir * 28}px)`}, {opacity: 1, transform: 'none'}], 260); }
   if (calm) requestAnimationFrame(drawFig);
 }
