@@ -33,6 +33,8 @@ button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outl
 #stage{position:fixed;inset:0;background:var(--ink);overflow:hidden;--band:130px}
 #view{position:absolute;left:0;top:var(--band);width:100%;height:calc(100% - var(--band));object-fit:cover;object-position:50% 100%}
 #cueBox{position:absolute;left:14px;right:14px;top:env(safe-area-inset-top);height:calc(var(--band) - env(safe-area-inset-top));font-size:min(12.4vw,calc((var(--band) - env(safe-area-inset-top))*.4))}
+.cue.long{font-size:min(6.1vw,27px);line-height:1.18;font-weight:700;font-stretch:100%;letter-spacing:-.01em}
+#flexM{position:absolute;right:14px;bottom:calc(var(--b) + 66px);width:min(46%,210px);padding:9px 13px 12px;border-radius:14px;background:#17110fd9;font-weight:650;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}#flexM.on{opacity:1}#flexM div{height:9px;border-radius:5px;background:#fff3;overflow:hidden;margin-top:6px}#flexF{display:block;height:100%;background:var(--lock);border-radius:5px;transform:scaleX(0);transform-origin:left;transition:transform .22s var(--out)}#stage.staged #flexM{display:none}
 .cue{position:absolute;inset:0;display:grid;place-items:center;font-weight:850;font-stretch:96%;line-height:.96;letter-spacing:-.025em;text-align:center;text-wrap:balance}
 #preview{position:absolute;left:14px;bottom:calc(var(--b) + 66px);width:104px;height:150px;padding:10px;border-radius:18px;background:#17110fd0;color:var(--paper);transition:opacity .2s,transform .3s var(--out);transform-origin:0 100%}
 #preview.off{opacity:0;transform:scale(.8)}
@@ -58,6 +60,8 @@ h1{font-size:clamp(34px,10.4vw,84px);min-height:1.84em;display:flex;align-items:
 #tip{min-height:2.9em;padding:0;border-radius:6px;text-align:left;font-weight:500;line-height:1.45;max-width:40ch;display:block;justify-self:start}#tip:active{transform:none;opacity:.7}#tip u{font-weight:700;text-underline-offset:3px;white-space:nowrap}
 #how ol{margin:0 0 18px;padding:0;list-style:none;counter-reset:n;display:grid;gap:11px}#how li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;line-height:1.35}#how li::before{content:counter(n);font-weight:850;font-size:20px;line-height:1.15;color:var(--gold)}
 #how h3{margin:0 0 5px;font-size:18px;font-weight:750}#how p,#stageD p{margin:0 0 18px;color:var(--dim);font-size:16px}
+#tabs{display:flex;gap:18px;margin:-4px 0 -8px}#tabs button{padding:0;min-height:40px;border-radius:6px;opacity:.72;position:relative}#tabs button[aria-pressed=true]{opacity:1}#tabs button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:3px;border-radius:2px;background:var(--paper)}
+#train{display:flex;align-items:center;gap:9px}#train i{width:44px;height:26px;border-radius:13px;background:#8f120d;position:relative;transition:background-color .18s}#train i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--paper);transition:transform .22s var(--out)}#train[aria-checked=true] i{background:var(--ink)}#train[aria-checked=true] i::after{transform:translateX(18px);background:var(--lock)}
 #picker{display:flex;gap:6px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none;scroll-padding:0 40%}
 #picker button{flex:none;width:84px;height:94px;padding:7px 2px 6px;display:grid;grid-template-rows:1fr auto;gap:4px;font-size:13px;line-height:1.1;letter-spacing:-.01em;border-radius:14px;background:#a81812;color:var(--paper)}
 #picker button[aria-pressed=true]{background:var(--paper);color:var(--red)}
@@ -73,7 +77,7 @@ h1{font-size:clamp(34px,10.4vw,84px);min-height:1.84em;display:flex;align-items:
 #err{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px}
 @media(min-aspect-ratio:1/1){
   #home{flex-direction:row-reverse}#copy{width:46%;align-content:end;padding:40px}h1{font-size:clamp(40px,5.4vw,96px)}
-  #picker{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:0}#picker button{width:auto}#corners{left:54%}
+  #cueBox .long{font-size:clamp(20px,2vw,34px)}#picker{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:0}#picker button{width:auto}#corners{left:54%}
   #view{left:30%;top:0;width:70%;height:100%;object-fit:contain;object-position:50% 50%}
   #cueBox{left:32px;right:auto;width:calc(30% - 44px);top:0;height:62%;font-size:clamp(30px,4.2vw,84px)}.cue{place-items:end start;text-align:left}
   #tools{left:32px;right:auto;width:calc(30% - 44px);grid-auto-flow:row}#preview{left:auto;right:16px;bottom:16px}
@@ -138,6 +142,7 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
   <svg id="edge" aria-hidden="true"><rect id="edgeR" pathLength="1"/></svg>
   <div id="cueBox"></div>
   <div id="preview" class="off" aria-hidden="true"></div>
+  <div id="flexM" aria-hidden="true">Flex guess<div><i id="flexF"></i></div></div>
   <div id="dark" hidden><b id="darkN"></b><div id="dots"></div></div>
   <div id="tools"><button id="stop">Stop</button><button id="flip">Flip</button><button id="skip" hidden>Skip</button><button id="shots">Shots</button></div>
   <div id="flash"></div>
@@ -145,11 +150,12 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
 <video id="cam" playsinline muted hidden></video>
 
 <section id="home">
-  <div id="corners"><button id="shots2">Shots</button><button id="setB">Settings</button></div>
+  <div id="corners"><button id="shots2">Shots</button><button id="train" role="switch"><span>Training</span><i></i></button><button id="setB">Settings</button></div>
   <div id="figBox"><canvas id="fig" role="img"></canvas></div>
   <div id="copy">
     <h1 id="title" aria-live="polite"></h1>
     <button id="tip" aria-haspopup="dialog"></button>
+    <div id="tabs" role="group" aria-label="Pose group"></div>
     <div id="picker" role="group" aria-label="Choose a pose"></div>
     <div id="err" role="alert" hidden></div>
     <div class="go three"><button class="main" id="start"><span id="startT">Start posing</span></button><button class="main alt" id="startAll"><span>Run all 8</span></button><button class="main alt" id="stageB" aria-haspopup="dialog"><span>Stage</span></button></div>
@@ -179,13 +185,13 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
 
 <dialog id="settings" aria-labelledby="setH"><form method="dialog">
   <h2 id="setH">Settings</h2><div id="opts"></div>
-  <p style="margin:0 0 18px;color:var(--dim);font-size:15px">Video and photos never leave this device.</p>
+  <p style="margin:0 0 18px;color:var(--dim);font-size:15px">Video and photos never leave this device, and the flex guess is worked out here too.</p>
   <button class="main">Done</button>
 </form></dialog>
 
 <dialog id="stageD" aria-labelledby="stH"><form method="dialog">
   <h2 id="stH">Stage mode</h2>
-  <p>Pose by feel. The screen goes dark and a voice calls all eight poses in random order. Hit each one and hold until you hear the next.</p>
+  <p>Pose by feel. The screen goes dark and a voice calls the whole group in random order. Hit each one and hold until you hear the next.</p>
   <p>No corrections until the end. Then you get a photo, score and notes for every pose. Turn your volume up and silent mode off.</p>
   <div id="paceBox"></div>
   <button class="main" id="stageGo">Take the stage</button>
@@ -204,40 +210,78 @@ figcaption{padding:7px 2px 0;font-weight:650;font-size:16px;display:flex;justify
    Side poses, arms and torso: 0 = straight ahead of you, 90 = up, -90 = down.
    Legs: 90 = straight down; smaller = wider stance (front/back) or further ahead of you (side). */
 const FIST = ['Curl your {} fist in', 'Open your {} arm'], WAIST = ['Set your {} hand on your waist'];
+const GROUPS = [['m', 'Mandatories'], ['q', 'Quarter turns'], ['c', 'Classic']];
+const groupOf = Q => Q.g || 'm', group = (g = groupOf(P)) => POSES.filter(Q => groupOf(Q) === g);
+// Target angle for one side. Poses with upper2/fore2 use those for the arm that isn't leading
+const goalOf = (P, k, i, near) => P.upper2 && i !== near && P[k + '2'] || P[k];
 // Positions checked against the IFBB and NPC rulebooks, the WNBF pose guide and coaching guides.
 // steps = set up from the floor up. note = where the sources disagree.
 const POSES = [
-  {id: 'fdb', name: 'Front double biceps', short: 'Front biceps', view: 'front', start: 'Bring your arms up', squeeze: 'Flex hard', tip: 'Elbows level with your shoulders or just above, fists turned down.',
+  {id: 'fdb', flex: ['arms', 'lats', 'quads'], name: 'Front double biceps', short: 'Front biceps', view: 'front', start: 'Bring your arms up', squeeze: 'Flex hard', tip: 'Elbows level with your shoulders or just above, fists turned down.',
     upper: [9, 11], fore: [120, 17], thigh: [80, 14], shin: [85, 14], foreCue: FIST,
     steps: ['Face the judges. Set one leg forward and out to the side, or stand shoulder-width with toes out.', 'Soften your knees and flex your quads and calves.', 'Lift your chest and flare your lats before your arms go up.', 'Raise your elbows to shoulder height or just above, and bring them slightly forward.', 'Curl your fists in to about ear height and turn them down.'],
     look: ['Shoulders down, not shrugged', 'Elbows slightly forward so your lats stay wide', 'Legs flexed, not just your arms'], note: 'The IFBB asks for one leg forward and to the side. The WNBF also accepts an even stance. Either passes here.'},
-  {id: 'fls', name: 'Front lat spread', short: 'Front lats', view: 'front', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows out and forward, chest high.',
+  {id: 'fls', flex: ['lats', 'chest', 'quads'], name: 'Front lat spread', short: 'Front lats', view: 'front', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows out and forward, chest high.',
     upper: [-48, 14], fore: [-140, 20], thigh: [87, 9], shin: [90, 9], foreCue: WAIST,
     steps: ['Face the judges with your feet in line and close together, toes slightly out.', 'Flex your quads with soft knees.', 'Set your fists on your waist, thumbs hooked at your obliques.', 'Lift your chest and keep your shoulders down.', 'Push your elbows forward and out to open your lats.'],
     look: ['Elbows forward, never behind you', 'Chest tall, not caved in to fake width', 'Shoulders down and waist tight'], note: 'The IFBB wants feet no more than 15 cm apart and bans pulling up your trunks. Many coaches teach shoulder-width.'},
-  {id: 'sc', name: 'Side chest', short: 'Side chest', view: 'side', start: 'Bend the arm nearest the camera', squeeze: 'Chest up, push into your grip', tip: 'Near arm at a right angle, other hand gripping that wrist, near knee bent.',
+  {id: 'sc', flex: ['chest', 'arm', 'quad'], name: 'Side chest', short: 'Side chest', view: 'side', start: 'Bend the arm nearest the camera', squeeze: 'Chest up, push into your grip', tip: 'Near arm at a right angle, other hand gripping that wrist, near knee bent.',
     upper: [-96, 20], fore: [4, 20], torso: [92, 11], thigh: [73, 18], shin: [103, 19], grip: 1,
     foreCue: ['Raise your forearm level', 'Lower your fist to a right angle'], legCue: ['Ease your near leg back', 'Bend your near knee'],
     steps: ['Turn your better side to the judges and press your legs together.', 'Bend your near knee and come up on those toes to show the calf.', 'Bend your near arm to a right angle with a closed fist, forearm about level.', 'Reach across and grip that wrist with your other hand.', 'Lift your rib cage, twist your chest slightly to the judges, and push your arm up against the grip.'],
     look: ['Rib cage high, chest leading the pose', 'Near shoulder down, not shrugged', 'Calf and hamstring flexed on the near leg'], note: 'The IFBB and WNBF raise the near heel. Some coaches keep that foot flat and raise the back one. Either passes here.'},
-  {id: 'bdb', name: 'Back double biceps', short: 'Back biceps', view: 'back', start: 'Bring your arms up', squeeze: 'Spread your back and flex', tip: 'One foot back on its toes, elbows level or just above your shoulders.',
+  {id: 'bdb', flex: ['arms', 'back', 'lats'], name: 'Back double biceps', short: 'Back biceps', view: 'back', start: 'Bring your arms up', squeeze: 'Spread your back and flex', tip: 'One foot back on its toes, elbows level or just above your shoulders.',
     upper: [10, 11], fore: [120, 17], thigh: [82, 14], shin: [88, 15], foreCue: FIST,
     steps: ['Face away. Set one foot back on its toes and drive it down to flex the calf.', 'Tighten your hamstrings and glutes.', 'Open your lats and keep your shoulder blades apart.', 'Raise your elbows to shoulder height or just above.', 'Curl your fists to about ear height and turn your wrists as in the front pose.'],
     look: ['Shoulder blades open, not pinched together', 'Back calf, hamstrings and glutes flexed', 'Standing tall, with a slight lean back at most'], note: 'Many coaches teach a slight lean toward the judges. One judging overview calls any lean a fault, so keep it small.'},
-  {id: 'bls', name: 'Back lat spread', short: 'Back lats', view: 'back', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows wide, low and slightly forward.',
+  {id: 'bls', flex: ['lats', 'back'], name: 'Back lat spread', short: 'Back lats', view: 'back', start: 'Hands to your waist', squeeze: 'Push your elbows forward', tip: 'Fists on your waist, elbows wide, low and slightly forward.',
     upper: [-47, 14], fore: [-140, 20], thigh: [86, 10], shin: [90, 11], foreCue: WAIST,
     steps: ['Face away. Show the opposite calf from your back double biceps.', 'Tighten your hamstrings and glutes.', 'Set your fists on your waist, thumbs pressing into your obliques.', 'Keep your chest up and round your upper back slightly.', 'Push your elbows wide and slightly forward to pull your shoulder blades apart.'],
     look: ['Elbows low, well under chest height', 'Lats open evenly left and right', 'Opposite calf showing from the last back pose'], note: 'The IFBB keeps your feet in line, up to 15 cm apart. The WNBF and most coaches set one foot back on its toes. Either passes here.'},
-  {id: 'st', name: 'Side triceps', short: 'Side triceps', view: 'side', start: 'Near arm straight down', squeeze: 'Lock it out', tip: 'Near arm straight and tight to your side, wrist held behind your back.',
+  {id: 'st', flex: ['arm', 'chest', 'quad'], name: 'Side triceps', short: 'Side triceps', view: 'side', start: 'Near arm straight down', squeeze: 'Lock it out', tip: 'Near arm straight and tight to your side, wrist held behind your back.',
     upper: [-101, 13], fore: [-98, 13], torso: [91, 9], thigh: [76, 17], shin: [97, 18],
     foreCue: ['Lock your arm out straight'], legCue: ['Ease your near leg back', 'Bend your near knee'],
     steps: ['Turn your better side to the judges with both knees bent and your legs together.', 'Keep your near foot flat and come up on the toes of the far one.', 'Reach behind your back and grip your near wrist, or link your fingers.', 'Straighten your near arm fully and press it back against your grip.', 'Lift your chest, twist slightly to the judges, and tighten your abs.'],
     look: ['Arm fully locked, elbow tight to your body', 'Triceps pressed but not squashed flat', 'Chest up, abs tight'], note: 'The IFBB keeps the near foot flat and raises the far heel. The WNBF raises the near heel. Either passes here.'},
-  {id: 'at', name: 'Abdominals and thighs', short: 'Abs and thighs', view: 'front', start: 'Hands behind your head', squeeze: 'Exhale and crunch', tip: 'Hands behind your head, one leg forward, exhale and crunch.',
+  {id: 'at', flex: ['abs', 'lats', 'quads'], name: 'Abdominals and thighs', short: 'Abs and thighs', view: 'front', start: 'Hands behind your head', squeeze: 'Exhale and crunch', tip: 'Hands behind your head, one leg forward, exhale and crunch.',
     upper: [58, 24], fore: [181, 30], thigh: [83, 14], shin: [88, 14], hidden: 1, foreCue: ['Tuck your {} hand behind your head'],
     steps: ['Face the judges and set your better leg forward.', 'Flex that thigh hard and keep your back leg tight.', 'Put both hands behind your head, elbows wide.', 'Bring your elbows slightly forward so your lats flare.', 'Breathe all the way out and crunch your torso slightly forward.'],
     look: ['Abs crunched, not a stomach vacuum', 'Lats flared, elbows slightly forward', 'Hands resting, not pulling your head down'], note: 'The one-arm version only counts if the head judge asks for it.'},
-  {id: 'mm', name: 'Most muscular', short: 'Most muscular', view: 'front', thigh: [82, 13], shin: [87, 13], squeeze: 'Squeeze everything', note: 'You can pick your version, so choose the one that suits you in Settings. It’s on the NPC list, but not among the IFBB’s seven.'}
+  {id: 'mm', flex: ['chest', 'arms', 'quads'], name: 'Most muscular', short: 'Most muscular', view: 'front', thigh: [82, 13], shin: [87, 13], squeeze: 'Squeeze everything', note: 'You can pick your version, so choose the one that suits you in Settings. It’s on the NPC list, but not among the IFBB’s seven.'},
+  // Quarter turns: positions follow the IFBB classic physique rulebook
+  {id: 'qf', flex: ['lats', 'quads'], g: 'q', name: 'Front relaxed', short: 'Front', view: 'front', start: 'Let your arms hang', squeeze: 'Open your lats', tip: 'Tall and tight, arms hanging just off your body.',
+    upper: [-72, 10], fore: [-80, 12], thigh: [87, 8], shin: [90, 8], foreCue: ['Bring your {} hand in', 'Let your {} arm hang'],
+    steps: ['Face the judges, heels in line and up to 15 centimeters apart, toes turned out.', 'Keep your knees straight and your quads tight.', 'Pull your stomach in and lift your chest.', 'Set your shoulders back and open your lats.', 'Let your arms hang at your sides, elbows slightly bent, fists closed.'],
+    look: ['Lats open, arms resting on them', 'Stomach in, chest high', 'Face relaxed, eyes ahead'], note: 'It’s called relaxed, but everything stays tight. You spend more stage time here than in any other position.'},
+  {id: 'ql', flex: ['arm', 'quad'], g: 'q', name: 'Left side relaxed', short: 'Left side', view: 'side', side: 0, start: 'Let your near arm hang', squeeze: 'Tighten everything', tip: 'Left side to the camera, near arm just behind your body.',
+    upper: [-99, 11], fore: [-92, 14], torso: [91, 8], thigh: [90, 9], shin: [92, 10], foreCue: ['Bring your hand forward', 'Let your arm hang back'], legCue: ['Bring your near leg under you', 'Bring your near leg under you'],
+    steps: ['Turn right so your left side faces the judges.', 'Heels together, toes turned out, knees together and straight.', 'Pull your stomach in, lift your chest, shoulders back.', 'Hang your near arm slightly behind your body. Bend the far arm a little in front.', 'Twist your upper body slightly toward the judges.'],
+    look: ['Near shoulder a little lower than the far one', 'Twist subtle, not turned to face the judges', 'Hamstrings and calves tight'], note: 'The IFBB wants only a subtle twist. The app can’t score how far you twist.'},
+  {id: 'qb', flex: ['lats', 'back'], g: 'q', name: 'Back relaxed', short: 'Back', view: 'back', start: 'Let your arms hang', squeeze: 'Open your lats', tip: 'Back to the camera, lats open, arms hanging just off your body.',
+    upper: [-72, 10], fore: [-80, 12], thigh: [87, 8], shin: [90, 8], foreCue: ['Bring your {} hand in', 'Let your {} arm hang'],
+    steps: ['Face away, heels in line and up to 15 centimeters apart, toes turned out.', 'Keep your knees straight. Tighten your calves, hamstrings and glutes.', 'Lift your chest and open your lats.', 'Let your arms hang at your sides, elbows slightly bent, fists closed.'],
+    look: ['Lats open, shoulder blades apart', 'Glutes, hamstrings and calves tight', 'Head up, not looking down'], note: 'Same stance as the front. It’s easy to forget your legs when you can’t see the judges.'},
+  {id: 'qr', flex: ['arm', 'quad'], g: 'q', name: 'Right side relaxed', short: 'Right side', view: 'side', side: 1, start: 'Let your near arm hang', squeeze: 'Tighten everything', tip: 'Right side to the camera, near arm just behind your body.',
+    upper: [-99, 11], fore: [-92, 14], torso: [91, 8], thigh: [90, 9], shin: [92, 10], foreCue: ['Bring your hand forward', 'Let your arm hang back'], legCue: ['Bring your near leg under you', 'Bring your near leg under you'],
+    steps: ['Turn right again so your right side faces the judges.', 'Heels together, toes turned out, knees together and straight.', 'Pull your stomach in, lift your chest, shoulders back.', 'Hang your near arm slightly behind your body. Bend the far arm a little in front.', 'Twist your upper body slightly toward the judges.'],
+    look: ['Near shoulder a little lower than the far one', 'Twist subtle, not turned to face the judges', 'Hamstrings and calves tight'], note: 'The IFBB wants only a subtle twist. The app can’t score how far you twist.'},
+  // Classic poses. Only the vacuum has rulebook positions; the other arm angles are estimates
+  {id: 'vac', flex: ['waist'], g: 'c', name: 'Stomach vacuum', short: 'Vacuum', view: 'front', start: 'Hands behind your head', squeeze: 'Air out, stomach in', tip: 'Hands behind your head, feet together, breathe out and pull in.',
+    upper: [58, 24], fore: [181, 30], thigh: [87, 9], shin: [90, 9], hidden: 1, foreCue: ['Tuck your {} hand behind your head'],
+    steps: ['Face the judges with your feet together.', 'Put both hands behind your head, elbows wide.', 'Breathe out until your lungs feel empty.', 'Pull your navel in toward your spine and lift your rib cage.', 'Keep your abs hollow, not crunched, and flex your legs.'],
+    look: ['Hollow under the ribs, no six-pack crunch', 'Rib cage lifted', 'Legs and arms still flexed'], note: 'Easiest on an empty stomach. Come out of it and breathe if you feel lightheaded.'},
+  {id: 'vic', flex: ['lats', 'arms'], g: 'c', tall: 1, name: 'Victory', short: 'Victory', view: 'front', start: 'Reach both arms overhead', squeeze: 'Lats wide, squeeze', tip: 'Both arms up in a V, forearms flexed, palms turned away.',
+    upper: [52, 15], fore: [80, 20], thigh: [82, 13], shin: [87, 13], foreCue: ['Bring your {} hand in', 'Open your {} arm'],
+    steps: ['Face the judges, one leg slightly forward.', 'Flex your quads and pull your waist in.', 'Raise both arms overhead in a wide V.', 'Flex your forearms and turn your palms away from you.', 'Spread your lats and lift your rib cage.'],
+    look: ['Waist pulled in tight', 'Lats flared under the raised arms', 'Arms even on both sides'], note: 'Sergio Oliva’s signature. No rulebook sets the angles, so treat the target as a starting point.'},
+  {id: 'one', flex: ['arms', 'quads'], g: 'c', name: 'One-arm biceps', short: 'One arm', view: 'front', lead: 'high', start: 'Raise one arm', squeeze: 'Squeeze that biceps', tip: 'Either arm up in a biceps flex, other fist on your waist.',
+    upper: [12, 13], fore: [120, 18], upper2: [-48, 18], fore2: [-138, 26], thigh: [82, 13], shin: [87, 13], foreCue: FIST, foreCue2: WAIST,
+    steps: ['Face the judges, one leg slightly forward.', 'Set one fist on your waist and flare that lat.', 'Raise your other elbow to shoulder height or just above.', 'Curl that fist in and turn it down.', 'Flex your quads and pull your waist in.'],
+    look: ['Fist turned so the biceps peaks', 'Lat on the low side flared', 'Legs flexed'], note: 'Use either arm. The app follows whichever one you raise. The angles are borrowed from front double biceps.'},
+  {id: 'arc', flex: ['arms', 'lats'], g: 'c', name: 'Archer', short: 'Archer', view: 'front', lead: 'bent', start: 'One arm straight out, one flexed', squeeze: 'Reach long and squeeze', tip: 'Like drawing a bow: one arm long, the other flexed.',
+    upper: [9, 14], fore: [122, 24], upper2: [6, 14], fore2: [4, 15], thigh: [80, 14], shin: [85, 14], foreCue: FIST, foreCue2: ['Straighten your {} arm'],
+    steps: ['Take a wide stance, one leg forward.', 'Reach one arm straight out to the side at shoulder height.', 'Bend the other arm as if drawing a bow, elbow at shoulder height.', 'Turn slightly toward your straight arm.', 'Flex your biceps, ribs and quads.'],
+    look: ['Straight arm level and fully long', 'Ribs and serratus showing', 'Eyes along the straight arm'], note: 'There’s no official position, so this target is an estimate. A big twist will throw off the tracking.'}
 ];
 /* Most muscular is the athlete's choice. hands = how close the fists should be, in shoulder widths */
 const MM = {
@@ -249,7 +293,7 @@ const MM = {
     steps: ['Face the judges, one leg slightly forward, knees turned out a little.', 'Stand tall and bring your hands together in front of your waist.', 'Grip one wrist and pull, or press your fists together.', 'Roll your shoulders forward and lift your traps.', 'Flex your chest, arms, abs and legs.'], look: ['Hands pulling or pressing hard', 'Traps and delts lifted', 'Abs and legs flexed']}
 };
 const REVIEW_SECONDS = 12, RUN_SECONDS = 7; // photos close by themselves so you can stay in position
-const SETTLE = 1200;     // ms to squeeze before the hold starts
+const LOOSE = 1000, SETTLE = 2300; // ms: stay loose (so a flex can be told apart), then squeeze, then the hold starts
 const GIVE_UP = 45;      // seconds on one pose before a run-through moves on
 const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -274,7 +318,7 @@ for (const k in OPTS) {
   const f = document.createElement('fieldset');
   f.innerHTML = `<legend>${name}</legend><div class="seg"><b style="width:calc((100% - 8px)/${list.length})"></b>${list.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}" ${v === set[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
   const move = () => f.querySelector('b').style.transform = `translateX(${100 * list.findIndex(o => o[0] === set[k])}%)`;
-  f.onchange = e => { set[k] = e.target.value; store(k, set[k]); move(); if (k === 'mm') { setMM(); $('picker').querySelector('[data-id=mm] svg').outerHTML = glyph(POSES[7]); pick(POSES[7]); } }; move(); $(k === 'pace' ? 'paceBox' : 'opts').append(f);
+  f.onchange = e => { set[k] = e.target.value; store(k, set[k]); move(); if (k === 'mm') { setMM(); shownGroup = ''; pick(POSES[7]); } }; move(); $(k === 'pace' ? 'paceBox' : 'opts').append(f);
 }
 const setMM = () => Object.assign(POSES[7], {hands: 0}, MM[set.mm]); setMM();
 const sheet = d => { d.showModal(); d.scrollTop = 0; anim(d, [{transform: 'translateY(100%)'}, {transform: 'none'}], 300, glide); };
@@ -298,11 +342,11 @@ function checksFor(P, near) {
   }
   const v = P.view === 'back' ? -1 : 1;
   out.push({id: 'level', tier: 0, s: v, goal: [0, 5], cue: ['Lift your left shoulder', 'Drop your left shoulder']});
-  for (const [n, side, sh, el, wr, hip, kn, an] of SIDES) { const t = c => two(c).map(x => x.replace('{}', n)), k = side * v; out.push(
-    {id: n + 'Upper', tier: 0, s: k, a: sh, b: el, goal: P.upper, cue: t(['Raise your {} elbow', 'Lower your {} elbow']), arm: 1},
-    {id: n + 'Fore', tier: 0, s: k, a: el, b: wr, goal: P.fore, cue: t(P.foreCue), fore: n + 'Upper', hidden: P.hidden},
+  SIDES.forEach(([n, side, sh, el, wr, hip, kn, an], i) => { const t = c => two(c).map(x => x.replace('{}', n)), k = side * v; out.push(
+    {id: n + 'Upper', tier: 0, s: k, a: sh, b: el, goal: goalOf(P, 'upper', i, near), cue: t(['Raise your {} elbow', 'Lower your {} elbow']), arm: 1},
+    {id: n + 'Fore', tier: 0, s: k, a: el, b: wr, goal: goalOf(P, 'fore', i, near), cue: t(P.upper2 && i !== near ? P.foreCue2 : P.foreCue), fore: n + 'Upper', hidden: P.hidden},
     {id: n + 'Thigh', tier: 2, s: k, a: hip, b: kn, leg: 1, goal: P.thigh, cue: t(['Bring your {} knee in', 'Move your {} knee out'])},
-    {id: n + 'Shin', tier: 2, s: k, a: kn, b: an, leg: 1, goal: P.shin, cue: t(['Bring your {} foot in', 'Step your {} foot out'])}); }
+    {id: n + 'Shin', tier: 2, s: k, a: kn, b: an, leg: 1, goal: P.shin, cue: t(['Bring your {} foot in', 'Step your {} foot out'])}); });
   if (P.hands) out.push({id: 'hands', tier: 0, grip: [15, 16], goal: [0, P.hands], cue: two(['Bring your hands together']), hidden: 1});
   out.push({id: 'torso', tier: 1, s: v, goal: [90, 6], cue: ['Lean to your right', 'Lean to your left']});
   return out;
@@ -321,7 +365,7 @@ function learn(p, vis, S, raw) {
 }
 /* Joint positions for a pose, hung from the middle of the shoulders.
    sh = offset of the near shoulder in side poses. ang/len let the live outline bend and scale to you. */
-function build(P, top, U, r, near = 1, sh = {x: -.24 * U, y: 0}, ang = (k, i) => P[k][0], len = (k, i) => r[k]) {
+function build(P, top, U, r, near = 1, sh = {x: -.24 * U, y: 0}, ang = (k, i) => goalOf(P, k, i, near)[0], len = (k, i) => r[k]) {
   const p = {}, go = (f, l, deg, s, down) => ({x: f.x + s * l * U * Math.cos(deg * DEG), y: f.y + (down ? 1 : -1) * l * U * Math.sin(deg * DEG)});
   if (P.view !== 'side') {
     const v = P.view === 'back' ? -1 : 1;
@@ -386,7 +430,7 @@ function cue(t, now, urgent, voice = t) {
     wasUrgent = urgent;
     shown = t; shownAt = now;
     for (const old of $('cueBox').children) { if (old.gone) continue; old.gone = 1; anim(old, [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(-.35em)'}], 120).onfinish = () => old.remove(); }
-    if (t) { const el = document.createElement('div'); el.className = 'cue'; el.textContent = t; $('cueBox').append(el); anim(el, [{opacity: 0, transform: 'translateY(.4em) scale(.96)'}, {opacity: 1, transform: 'none'}], 220); }
+    if (t) { const el = document.createElement('div'); el.className = t.length > 30 ? 'cue long' : 'cue'; el.textContent = t; $('cueBox').append(el); anim(el, [{opacity: 0, transform: 'translateY(.4em) scale(.96)'}, {opacity: 1, transform: 'none'}], 220); }
   }
   if (voice && (urgent ? voice !== said : now - shownAt > 700 && now - saidAt > (voice === said ? 6000 : 2200))) { said = voice; saidAt = now; speak(voice); }
 }
@@ -395,18 +439,25 @@ function cue(t, now, urgent, voice = t) {
 let state = 'idle', detector, stream, facing = 'user', wake, raf = 0, lastFrame = -1, lastRaf = 0, lastDet = 0, run = null, stage = null, endu = null;
 let pts = {}, vis = {}, S = 0, top = null, lastSeen = 0, tier = 0, wantTier = 0, wantAt = 0, locked = {}, holdMs = 0, missMs = 0, tickAt = 0;
 let near = 1, zGap = 0, facingOK = false, readyAt = 0, show = false, goal = null, checks = [], parts = [], fixing = '', arrow = null, live = {}, len = {};
-let ghost = spring(), tierA = [spring(1), spring(), spring()], lockA = {}, pops = [], stillAt = 0, last = null, poseAt = 0, acc = null;
+let ghost = spring(), tierA = [spring(1), spring(), spring()], lockA = {}, pops = [], stillAt = 0, last = null, poseAt = 0, acc = null, leadAt = 0, tr = null, fx = null, nose = null;
 function reset() { pts = {}; vis = {}; top = null; S = 0; tier = wantTier = 0; lockA = {}; pops = []; ghost = spring(); show = facingOK = false; readyAt = stillAt = poseAt = 0; goal = last = arrow = null; live = {}; len = {}; said = ''; zGap = 0; turn(near); noHold(); $('preview').innerHTML = glyph(P); $('preview').classList.remove('off'); }
-function turn(n) { near = n; checks = checksFor(P, n); parts = shape(P, n); locked = {}; live = {}; }
+function turn(n) { near = n = P.side ?? n; checks = checksFor(P, n); parts = shape(P, n); locked = {}; live = {}; }
 // The outline only shows while there's a solid read on you
 function lost() { noHold(); locked = {}; show = false; readyAt = 0; arrow = null; $('preview').classList.remove('off'); }
-function noHold() { holdMs = missMs = 0; acc = endu = null; edge(0); }
+function noHold() { holdMs = missMs = 0; acc = endu = fx = null; edge(0); $('flexM').classList.remove('on'); }
 function edge(f) { $('edgeR').style.strokeDashoffset = 1 - f; $('edge').style.opacity = f ? 1 : 0; }
 
 function detect(now) {
   const W = cam.videoWidth, H = cam.videoHeight, dt = Math.min(200, now - lastDet); lastDet = now;
   if (stage && stageClock(now)) return; // may switch pose, so it goes before anything reads it
-  let raw = detector.detectForVideo(cam, now).landmarks[0];
+  const k0 = Math.min(1, 800 / Math.max(W, H)); if (feed.width !== Math.round(W * k0)) { feed.width = Math.round(W * k0); feed.height = Math.round(H * k0); }
+  fg.drawImage(cam, 0, 0, feed.width, feed.height);
+  const t0 = performance.now(), out = detector.detectForVideo(feed, now); mask = out.segmentationMasks?.[0] || null; maskData = null;
+  slow += (performance.now() - t0 - slow) * .05; if (mask && slow > 90 && !lite) { lite = true; detector.setOptions({outputSegmentationMasks: false}); } // too slow on this phone: drop the body outline
+  try { track(out.landmarks[0], now, dt, W, H); } finally { out.close?.(); mask = maskData = null; }
+}
+const feed = document.createElement('canvas'), fg = feed.getContext('2d'); let mask = null, maskData = null, slow = 0, lite = false;
+function track(raw, now, dt, W, H) {
   // From behind, the tracker can mix up left and right
   if (raw && P.view === 'back' && raw[0].visibility < .5 && raw[11].x > raw[12].x) { raw = raw.slice(); for (const i of [11, 13, 15, 23, 25, 27]) [raw[i], raw[i + 1]] = [raw[i + 1], raw[i]]; }
   for (const i of [...ARMS, ...HIPS, ...LEGS]) {
@@ -418,25 +469,29 @@ function detect(now) {
   }
   const side = P.view === 'side', hips = vis[23] && vis[24];
   if (!raw || !(side ? vis[11] || vis[12] : vis[11] && vis[12])) { if (endu) return slipping(dt, now); if (now - lastSeen > 400) { lost(); top = null; cue('Step into frame', now); } return; }
-  lastSeen = now;
+  lastSeen = now; nose = raw[0].visibility > .6 ? {x: raw[0].x * W, y: raw[0].y * H} : null;
 
   // Facing the right way? Judged by how wide your shoulders look next to your torso
   const w = pts[11].x - pts[12].x, m = mid(pts[11], pts[12]), T = hips ? dist(m, mid(pts[23], pts[24])) : 0, slack = facingOK ? .08 : 0;
   zGap += (raw[12].z - raw[11].z - zGap) * .2;
   if (side) {
     facingOK = T ? Math.abs(w) / T < .52 + slack : Math.abs(zGap * W) > Math.abs(w) * (facingOK ? .4 : .6);
-    const n = zGap > 0 ? 0 : 1; if (n !== near && !holdMs && Math.abs(zGap) > .04) turn(n);
+    const n = zGap > 0 ? 0 : 1; if (P.side !== undefined) { if (n !== P.side && Math.abs(zGap) > .04) facingOK = false; } else if (n !== near && !holdMs && Math.abs(zGap) > .04) turn(n);
   } else facingOK = (P.view === 'back' ? w < 0 : w > 0) && (!T || Math.abs(w) / T > .34 - slack);
-  if (!facingOK) { if (endu) return slipping(dt, now); if (holdMs && (missMs += dt) < 300) return; lost(); return cue({front: 'Turn to face the camera', back: 'Turn your back to the camera', side: 'Turn side-on to the camera'}[P.view], now); }
+  if (!facingOK) { if (endu) return slipping(dt, now); if (holdMs && (missMs += dt) < 300) return; lost(); return cue({front: 'Turn to face the camera', back: 'Turn your back to the camera', side: P.side === undefined ? 'Turn side-on to the camera' : `Turn your ${P.side ? 'right' : 'left'} side to the camera`}[P.view], now); }
 
   // Scale: shoulder width when square to the camera, torso or arm length when side-on
   const N = SIDES[near], width = dist(pts[11], pts[12]), s = !side ? width : T ? T / body.torso : dist(pts[N[2]], pts[N[3]]) / body.upperArm, k = top ? 1 - Math.exp(-dt / 90) : 1;
   S = S && top ? S + (s - S) * (1 - Math.exp(-dt / 350)) : s; top = top ? {x: top.x + (m.x - top.x) * k, y: top.y + (m.y - top.y) * k} : m;
   if (P.view === 'front') learn(pts, vis, width, raw);
+  if (P.upper2 && !holdMs && [15, 16].every(i => vis[i])) { // which arm is leading?
+    const d = P.lead === 'high' ? pts[16].y - pts[15].y : dist(pts[12], pts[16]) - dist(pts[11], pts[15]), n = d > 0 ? 0 : 1;
+    if (n === near || Math.abs(d) < S * .25) leadAt = 0; else { leadAt ||= now; if (now - leadAt > 350) { leadAt = 0; turn(n); } }
+  }
   // Walking into place? Save the coaching until you stop
   if (last) { const v = (dist(top, last.top) / S + Math.abs(S - last.S) / S * 2) / (dt / 1000); if (v > .7) stillAt = 0; else stillAt ||= now; }
   last = {top: {...top}, S}; const still = stillAt && now - stillAt > 450;
-  poseAt ||= now; if (run && now - poseAt > GIVE_UP * 1000 && !holdMs) return skip('Moving on');
+  poseAt ||= now; if (run && now - poseAt > (tr ? 3 : 1) * GIVE_UP * 1000 && !holdMs) return skip('Moving on');
   SIDES.forEach(([, , sh, el, wr, hip, kn, an], i) => { for (const [k, a, b] of [['upperArm', sh, el], ['forearm', el, wr], ['thigh', hip, kn], ['shin', kn, an]]) { // how long each limb looks right now
     const to = vis[a] && vis[b] ? clamp(dist(pts[a], pts[b]) / S, body[k] * .6, body[k] * 1.15) : body[k]; len[k + i] = (len[k + i] ?? to) + (to - (len[k + i] ?? to)) * .15; } });
 
@@ -447,7 +502,7 @@ function detect(now) {
 
   // Target joints. A limb that's in range snaps onto yours, so a match looks like a match
   const ids = side ? {upper: () => 'nUpper', fore: () => 'nFore', thigh: () => 'nThigh', shin: () => 'nShin', torso: () => 'torso'} : {upper: i => SIDES[i][0] + 'Upper', fore: i => SIDES[i][0] + 'Fore', thigh: i => SIDES[i][0] + 'Thigh', shin: i => SIDES[i][0] + 'Shin'};
-  goal = build(P, top, S, body, near, {x: pts[N[2]].x - m.x, y: pts[N[2]].y - m.y}, (k, i) => { const id = ids[k](i); return P[k][0] + (live[id] || 0) * clamp(lockA[id]?.x || 0, 0, 1); }, (k, i) => len[k + i] ?? body[k]);
+  goal = build(P, top, S, body, near, {x: pts[N[2]].x - m.x, y: pts[N[2]].y - m.y}, (k, i) => { const id = ids[k](i); return goalOf(P, k, i, near)[0] + (live[id] || 0) * clamp(lockA[id]?.x || 0, 0, 1); }, (k, i) => len[k + i] ?? body[k]);
   if (hips && tier) { const q = clamp(lockA.torso?.x || 0, 0, 1); for (const i of HIPS) goal[i] = {x: goal[i].x + (pts[i].x - goal[i].x) * q, y: goal[i].y + (pts[i].y - goal[i].y) * q}; }
   const active = checks.filter(l => l.tier <= tier), xs = parts.filter(q => q.b && !q.tier).flatMap(q => [goal[q.a], goal[q.b]]), pad = S * .1;
   const outL = xs.some(p => p.x > W - pad), outR = xs.some(p => p.x < pad), outT = xs.some(p => p.y < pad), outB = xs.some(p => p.y > H), flip = P.view === 'back' ? -1 : 1;
@@ -490,15 +545,20 @@ function detect(now) {
   // Coach from the shoulder outward: a fist can't be right until its elbow is
   for (const r of res) if (r.l.fore && !locked[r.l.fore]) r.bad *= .3; else if (r.l.grip) r.bad = Math.min(r.bad, 1.2);
   if (stage) return stageSample(res, now);
+  if (tr?.phase === 'steps') return trainSteps(res, now);
   const n = res.filter(r => r.ok).length;
   if (!endu && res.some(r => r.ok && !r.was) && now - tickAt > 220 && n < res.length) { tickAt = now; beep(420 + 60 * n, .06, .12); }
 
   const full = +set.hold * 1000, total = full + SETTLE, long = full >= 15000, allOk = n === res.length;
+  if (allOk && tr && !tr.ready && !holdMs) return refine(res, now);
   if (allOk || endu) {
     arrow = null; missMs = 0;
-    if (!holdMs) { beep(784, .12); navigator.vibrate?.(20); acc = {n: 0, d: {}, x: [], y: []}; }
+    if (!holdMs) { beep(784, .12); navigator.vibrate?.(20); acc = {n: 0, d: {}, x: [], y: []}; fx = {base: {}, cur: {}, out: {}, at: 0, push: 0}; $('flexM').classList.add('on'); meterTo(0); }
     const before = Math.ceil((total - holdMs) / 1000); holdMs += dt;
-    if (holdMs < SETTLE) return cue(P.squeeze, now, true);
+    sampleFlex(now, holdMs < LOOSE ? 'base' : holdMs > LOOSE + 500 ? 'cur' : '');
+    if (holdMs < LOOSE) return cue('Stay loose', now, true);
+    if (tr && holdMs >= SETTLE && !acc.n && fx.push < 2 && flat()) { fx.push++; holdMs = LOOSE + 10; } // training: ask for more before the clock starts
+    if (holdMs < SETTLE) return cue(fx.push ? 'Squeeze harder' : P.squeeze, now, true);
     const left = Math.ceil((total - holdMs) / 1000), t = (holdMs - SETTLE) / 1000; if (left !== before && left > 0 && (!long || left <= 3)) beep(784, .09);
     acc.n++; if (!endu || endu.off < 1500) for (const r of res) if (!r.unseen && (!endu || Math.abs(r.diff) < r.l.goal[1] * 3)) { const a = acc.d[r.l.id] ??= [0, 0]; a[0] += r.diff; a[1]++; }
     const c = tier ? mid(m, mid(pts[23], pts[24])) : m; acc.x.push(c.x / S); acc.y.push(c.y / S);
@@ -510,12 +570,110 @@ function detect(now) {
     noHold();
     const fam = x => x.l.id.replace(/^(left|right)/, ''); for (const x of res) if (fam(x) === fixing) x.bad *= 1.5; // finish one fix before starting another
     const w = res.reduce((a, b) => !b.ok && (a.ok || b.bad > a.bad) ? b : a), say = x => x.l.cue[x.diff < 0 ? 0 : 1]; fixing = fam(w);
-    const pair = w.l.b && res.find(x => x !== w && fam(x) === fixing && x.bad > .7 && x.diff < 0 === w.diff < 0); // nearly off on the other side counts too
+    const pair = w.l.b && !P.upper2 && res.find(x => x !== w && fam(x) === fixing && x.bad > .7 && x.diff < 0 === w.diff < 0); // nearly off on the other side counts too
     const tip = pair ? both(say(w)) : say(w), off = (key, by) => res.filter(r => r.l[key]).every(r => Math.abs(r.diff) > by);
     arrow = w.l.b ? [w, ...(pair ? [pair] : [])].map(x => x.l.b) : null;
     cue(off('arm', 15) && off('fore', 45) ? P.start : tip, now);
   }
 }
+
+/* ---------- Training: talks you through the setup, then fine-tunes before the photo ---------- */
+const trained = new Set(), FINE_MAX = 20000;
+const newTraining = () => set.train === '1' && !stage ? {phase: trained.has(P.id) ? 'fine' : 'steps', step: -1, until: 0, start: 0, fix: '', clean: 0, okAt: 0, ready: false} : null;
+function trainSteps(res, now) {
+  arrow = null; if (res.every(r => r.ok)) tr.okAt ||= now; else tr.okAt = 0;
+  if (now < tr.until) return;
+  if (++tr.step >= P.steps.length || tr.step > 1 && tr.okAt && now - tr.okAt > 600) { trained.add(P.id); tr.phase = 'fine'; return; } // already there? skip ahead
+  const t = P.steps[tr.step]; cue(t, now, true); tr.until = now + 1500 + t.length * (set.voice === '1' ? 66 : 48);
+}
+const tight = l => Math.max(l.id === 'level' ? 2.5 : 4, l.goal[1] * .55); // the same line the form notes use
+function refine(res, now) {
+  tr.start ||= now;
+  if (tr.phase === 'remind') { if (now > tr.until) { tr.ready = true; tr.fix = ''; } return; }
+  if (now < tr.until) return;
+  const list = res.filter(r => !r.unseen && !r.l.grip && !(P.hidden && r.l.tier === 0 && r.l.b)).map(r => ({l: r.l, v: live[r.l.id], k: Math.abs(live[r.l.id]) / tight(r.l)}));
+  let cur = tr.fix && list.find(x => x.l.id === tr.fix);
+  if (cur && cur.k < .8) { tr.fix = ''; arrow = null; beep(988, .12); tr.until = now + 1000; return cue('Good', now, true); }
+  if (now - tr.start > FINE_MAX) cur = null; else cur ||= list.filter(x => x.k > 1).sort((a, b) => b.k - a.k)[0];
+  if (cur) {
+    tr.clean = 0; tr.fix = cur.l.id; arrow = cur.l.b ? [cur.l.b] : null;
+    let t = cur.l.cue[cur.v < 0 ? 0 : 1]; if (cur.k < 1.7 && /^(Raise|Lower|Lift|Drop|Open|Curl|Bring|Move|Step|Ease|Lean|Pull|Slide|Bend)/.test(t) && !/middle|together|level|angle|under/.test(t)) t += ' slightly';
+    return cue(t, now, now - shownAt > 1500 || shown === 'Good' || !shown);
+  }
+  arrow = null; tr.fix = ''; tr.clean ||= now; if (now - tr.clean < 500) return;
+  const k = (looks[P.id] = (looks[P.id] ?? -1) + 1) % P.look.length; tr.phase = 'remind'; tr.until = now + 2900; cue(P.look[k], now, true, 'Check. ' + P.look[k]); // muscle is yours to check
+}
+const looks = {};
+
+/* ---------- Flex guess: compares each area just before and after the squeeze cue, on this device ---------- */
+const AREA = { // share of the guess from outline and from muscle detail; dir: does the outline grow or shrink?
+  arms: {say: 'Squeeze your arms harder', out: .5, tex: .5, dir: 1}, arm: {say: 'Squeeze your near arm harder', out: .5, tex: .5, dir: 1}, lats: {say: 'Flare your lats wider', out: .7, tex: .3, dir: 1},
+  waist: {say: 'Pull your stomach in more', out: 1, tex: 0, dir: -1}, chest: {say: 'Squeeze your chest', out: 0, tex: 1}, abs: {say: 'Crunch your abs harder', out: 0, tex: 1}, back: {say: 'Tighten your back', out: 0, tex: 1},
+  quads: {say: 'Flex your legs', out: .4, tex: .6, dir: 1}, quad: {say: 'Flex your near leg', out: .4, tex: .6, dir: 1}};
+const patch = document.createElement('canvas'), pg = patch.getContext('2d', {willReadFrequently: true}), PN = 44; patch.width = patch.height = PN;
+let faceTone = null;
+function lookAt(x, y, ang, rad) { // muscle detail and skin color in one small square, lined up with the limb
+  const k = PN / 2 / rad; pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, PN, PN); pg.translate(PN / 2, PN / 2); pg.scale(k, k); pg.rotate(-ang); pg.translate(-x, -y); pg.drawImage(cam, 0, 0, view.width, view.height);
+  const d = pg.getImageData(0, 0, PN, PN).data, L = new Float32Array(PN * PN); let sum = 0, cb = 0, cr = 0;
+  for (let i = 0; i < L.length; i++) { const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2], v = .299 * R + .587 * G + .114 * B; L[i] = v; sum += v; cb += (B - v) * .564; cr += (R - v) * .713; }
+  const n = L.length, m = sum / n || 1; let g = 0, c = 0; for (let j = 3; j < PN - 3; j += 2) for (let i = 3; i < PN - 3; i += 2) { const o = j * PN + i; g += Math.abs(L[o + 3] - L[o - 3]) + Math.abs(L[o + 3 * PN] - L[o - 3 * PN]); c++; }
+  return {tex: g / c / (m + 12), cb: cb / n / (m + 20), cr: cr / n / (m + 20)};
+}
+function reach(x, y, ux, uy, max) { // how far the body goes from here in one direction
+  if (!mask) return 0; try { maskData ||= mask.getAsFloat32Array(); } catch { mask = null; lite = true; return NaN; } const w = mask.width, h = mask.height, st = S * .012; let d = 0;
+  for (; d < max; d += st) { const X = Math.round((x + ux * d) / view.width * w), Y = Math.round((y + uy * d) / view.height * h); if (X < 0 || Y < 0 || X >= w || Y >= h) return NaN; if (maskData[Y * w + X] < .5) break; }
+  return d;
+}
+const across = (x, y, ang, max) => { const ux = -Math.sin(ang), uy = Math.cos(ang), a = reach(x, y, ux, uy, max), b = reach(x, y, -ux, -uy, max); return Math.max(a, b) > max - S * .03 ? NaN : a + b; }; // ran into another body part: can't measure it
+/* The cutout is too coarse for an arm, so use it only as a hint, then find the real edge in the full-size picture */
+const strip = document.createElement('canvas'), sg = strip.getContext('2d', {willReadFrequently: true}), SW = 10, SH = 160; strip.width = SW; strip.height = SH;
+function limbWidth(p, q, f0, f1, max) {
+  const ang = Math.atan2(q.y - p.y, q.x - p.x), L = dist(p, q), f = (f0 + f1) / 2, x = p.x + (q.x - p.x) * f, y = p.y + (q.y - p.y) * f, ux = -Math.sin(ang), uy = Math.cos(ang), a = reach(x, y, ux, uy, max), b = reach(x, y, -ux, -uy, max);
+  if (!(a > 0 && b > 0) || Math.max(a, b) > max - S * .03) return NaN; // ran into another body part
+  const half = max * 1.15; sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, SW, SH); sg.translate(SW / 2, SH / 2); sg.scale(SW / (L * (f1 - f0)), SH / 2 / half); sg.rotate(-ang); sg.translate(-x, -y); sg.drawImage(cam, 0, 0, view.width, view.height);
+  const d = sg.getImageData(0, 0, SW, SH).data, rows = []; for (let j = 0; j < SH; j++) { const c = [0, 0, 0]; for (let i = 0; i < SW; i++) for (let k = 0; k < 3; k++) c[k] += d[(j * SW + i) * 4 + k] / SW; rows.push(c); }
+  const g = rows.map((c, j) => j < 2 || j > SH - 3 ? 0 : Math.hypot(...c.map((v, k) => rows[j + 2][k] - rows[j - 2][k]))), px = SH / 2 / half;
+  const edge = (r, sgn) => { const at = SH / 2 + sgn * r * px, w = S * .09 * px; let best = 0, bj = at; for (let j = Math.max(2, Math.floor(at - w * 1.6)); j <= Math.min(SH - 3, at + w * 1.6); j++) { const v = g[j] * Math.exp(-(((j - at) / w) ** 2)); if (v > best) { best = v; bj = j; } } if (best < 14) return NaN; let n = 0, m = 0; for (let j = Math.max(0, bj - 2); j <= Math.min(SH - 1, bj + 2); j++) { n += g[j] * j; m += g[j]; } return Math.abs(n / m - SH / 2) / px; };
+  return edge(a, 1) + edge(b, -1);
+}
+function measure(area) {
+  const side = P.view === 'side', use = side || area === 'arm' ? [near] : P.upper2 && area === 'arms' && P.lead === 'high' ? [near] : [0, 1], w = [], t = [], a = mid(pts[11], pts[12]), hip = vis[23] && vis[24] && mid(pts[23], pts[24]);
+  const limb = (i, j, f, rad, max) => { if (!vis[i] || !vis[j]) return; const p = pts[i], q = pts[j], ang = Math.atan2(q.y - p.y, q.x - p.x), W = mask && !side ? limbWidth(p, q, f - .08, f + .14, max) / S : NaN; if (W > 0) w.push([i, W]); t.push(lookAt(p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f, ang, rad)); };
+  if (area === 'arms' || area === 'arm') for (const i of use) limb(SIDES[i][2], SIDES[i][3], .55, S * .15, S * .5);
+  else if (area === 'quads' || area === 'quad') for (const i of use) limb(SIDES[i][5], SIDES[i][6], .5, S * .18, S * .5);
+  else { if (!hip) return null; const at = (k, dx = 0) => [a.x + (hip.x - a.x) * k + dx * S, a.y + (hip.y - a.y) * k], ang = Math.atan2(hip.y - a.y, hip.x - a.x);
+    if (area === 'lats') { w.push((across(...at(.3), ang, S * 1.3) + across(...at(.42), ang, S * 1.3) + across(...at(.54), ang, S * 1.3)) / 3 / S); for (const d of [-.42, .42]) t.push(lookAt(...at(.36, d), ang, S * .15)); }
+    if (area === 'waist') w.push((across(...at(.72), ang, S) + across(...at(.8), ang, S)) / 2 / S);
+    if (area === 'chest') for (const d of side ? [0] : [-.22, .22]) t.push(lookAt(...at(.2, d), ang, S * .17));
+    if (area === 'abs') t.push(lookAt(...at(.66), ang, S * .22)); if (area === 'back') for (const d of [-.2, .2]) t.push(lookAt(...at(.3, d), ang, S * .2)); }
+  const av = v => v.reduce((x, y) => x + y, 0) / v.length; if (!w.length && !t.length) return null;
+  const limbs = Array.isArray(w[0]), W = !w.length || limbs && w.length < use.length ? NaN : av(limbs ? w.map(v => v[1]) : w), skin = t.length && faceTone ? av(t.map(p => Math.hypot(p.cb - faceTone.cb, p.cr - faceTone.cr))) < .075 : false; // same tone as your face? then it's bare
+  return {w: W, t: t.length ? av(t.map(p => p.tex)) : NaN, skin};
+}
+const med = v => { const a = v.filter(x => x === x).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
+function sampleFlex(now, into) {
+  if (!into || !fx || now - fx.at < 160) return; fx.at = now;
+  if (P.view !== 'back' && nose) { const f = lookAt(nose.x, nose.y + S * .02, 0, S * .1); faceTone = faceTone ? {cb: faceTone.cb * .8 + f.cb * .2, cr: faceTone.cr * .8 + f.cr * .2} : f; }
+  for (const a of P.flex) { if ((a === 'quads' || a === 'quad') && tier < 2) continue; const m = measure(a); if (!m) continue;
+    if (into === 'base') (fx.base[a] ??= []).push(m); else { const h = (fx.hist ??= {})[a] ??= []; h.push(m); if (h.length > 7) h.shift(); fx.cur[a] = {w: med(h.map(x => x.w)), t: med(h.map(x => x.t)), skin: m.skin}; fx.out[a] = guess(a); } }
+  const v = Object.values(fx.out).filter(o => o.see); if (v.length) meterTo(clamp(v.reduce((s, o) => s + clamp(o.score, 0, 1.2), 0) / v.length / 1.2, 0, 1));
+}
+function guess(a) { // score: about 1 = a clear change
+  const A = AREA[a], b = fx.base[a], c = fx.cur[a]; if (!b || b.length < 2) return {see: false, score: 0, lvl: 0};
+  const st = k => { const v = b.map(x => x[k]).filter(x => x === x && x > 0); if (v.length < 2) return null; const m = med(v); return [m, med(v.map(x => Math.abs(x - m))) * 1.5 / m]; };
+  const W = A.out && st('w'), T = A.tex && st('t'), skin = c.skin && b.filter(x => x.skin).length > b.length / 2; let sum = 0, wt = 0, one = 0;
+  if (W && c.w > 0) { const d = Math.log(c.w / W[0]) * A.dir, v = Math.abs(d) < Math.max(.01, W[1] * 1.7) ? 0 : d / (a === 'lats' || a === 'waist' ? .032 : .045); sum += A.out * v; one = Math.max(one, v * .85); wt += A.out; }
+  if (T && skin && c.t > 0) { const d = Math.log(c.t / T[0]), v = Math.max(0, d < Math.max(.04, T[1] * 1.7) ? 0 : d / .16); sum += A.tex * v; one = Math.max(one, v * .75); wt += A.tex; }
+  const score = wt ? Math.max(sum / wt, one) : 0, own = clamp((flexBest[P.id + a] || 1) * .75, .55, 1.25); // judged against your own best squeeze
+  return {see: wt > 0, score, lvl: score >= .8 * own ? 2 : score >= .35 * own ? 1 : 0};
+}
+const flexBest = load('flex') || {};
+const flat = () => { const v = Object.values(fx.out).filter(o => o.see); return v.length > 0 && v.every(o => o.lvl === 0); };
+function lostFlex(now) { // had it, then let go
+  for (const a in fx.out) { const o = fx.out[a]; if (!o.see) continue; const m = (fx.mem ??= {})[a] ??= {peak: 0, low: 0}; m.peak = Math.max(m.peak, o.score); if (m.peak > .7 && o.score < m.peak * .35) { m.low ||= now; if (now - m.low > 1500) { m.low = 0; m.peak = 0; return AREA[a].say; } } else m.low = 0; }
+}
+function meterTo(v) { $('flexF').style.transform = `scaleX(${v})`; }
+function keepFlex() { const o = {}; for (const a in fx?.out || {}) { const x = fx.out[a]; o[a] = x.see ? x.lvl : -1; if (x.see && x.score > (flexBest[P.id + a] || 0)) flexBest[P.id + a] = Math.min(2, +x.score.toFixed(2)); } store('flex', flexBest); return o; }
 
 /* ---------- Endurance holds (15s and up): the clock keeps running, like it does on stage ---------- */
 const REMIND = ['Small breaths', 'Relax your face', 'Legs still tight', 'Small breaths', 'Chest up'];
@@ -532,7 +690,8 @@ function endurance(res, t, dt, now, allOk) { // true once the hold has ended ear
     if (t > 2 && now - (endu.lastAt || 0) > 1000) { endu.lastAt = now; grab(lastC); endu.last = where(); }
     endu.off = Math.max(0, endu.off - dt * 2);
     if (now > endu.until) {
-      if (!endu.half && t >= full / 2) { endu.half = true; endu.next = t + 6; tell('Halfway', now, 1800); }
+      const gone = lostFlex(now); if (gone) tell(gone, now);
+      else if (!endu.half && t >= full / 2) { endu.half = true; endu.next = t + 6; tell('Halfway', now, 1800); }
       else if (t >= endu.next && full - t > 5) { tell(REMIND[endu.k++ % REMIND.length], now); endu.next = t + 8; }
     }
   }
@@ -555,7 +714,7 @@ function where() { // where you are in the frame, for cropping and drawing lines
   return {at: {x: X(top.x), y: top.y / H, u: S / W, ar: W / H}, you: checks.filter(l => l.b && l.tier <= tier && vis[l.a] && vis[l.b]).map(l => [X(pts[l.a].x), pts[l.a].y / H, X(pts[l.b].x), pts[l.b].y / H, l.id])};
 }
 const PACE = {short: [4, 6], show: [6, 10], long: [12, 20]}, MOVE = 4000;
-function startStage() { stage = {phase: 'setup', order: [...POSES], i: -1, got: [], home: P, saves: []}; for (let i = 7; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [stage.order[i], stage.order[j]] = [stage.order[j], stage.order[i]]; } run = null; P = POSES[0]; start(); }
+function startStage() { stage = {phase: 'setup', order: group(), i: -1, got: [], home: P, saves: []}; for (let i = stage.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [stage.order[i], stage.order[j]] = [stage.order[j], stage.order[i]]; } run = null; P = stage.order.find(Q => Q.view === 'front' && Q.tall) || stage.order.find(Q => Q.view === 'front'); start(); }
 function stageReady(now) {
   stage.phase = 'ready'; stage.next = now + 5200; $('dark').hidden = false; $('darkN').textContent = 'Get ready'; $('dots').replaceChildren(...stage.order.map(() => document.createElement('i')));
   anim($('dark'), [{opacity: 0}, {opacity: 1}], 500, 'ease-out'); chrome('#000'); speak('Stage mode. Hit each pose when I call it, and hold it until the next one.', true);
@@ -597,7 +756,7 @@ async function stageDone() {
 const spread = (x, y) => { const sd = v => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); }; return x.length ? Math.hypot(sd(x), sd(y)) : 0; };
 const both = t => t.replace(/your (left|right) (\w+)/, (_, a, part) => 'both ' + (part === 'foot' ? 'feet' : part + 's'));
 /* ---------- Live drawing: runs every screen refresh, faster than the tracker ---------- */
-const won = l => locked[l.id] && (!l.fore || locked[l.fore]); // a forearm only turns green once its elbow is right
+const won = l => locked[l.id] && tr?.fix !== l.id && (!l.fore || locked[l.fore]); // a forearm only turns green once its elbow is right
 const ink = document.createElement('canvas'), ik = ink.getContext('2d');
 function loop(now) {
   raf = requestAnimationFrame(loop);
@@ -669,7 +828,7 @@ function advise(s) {
   const Q = poseOf(s), D = s.data; if (!D) return null;
   const out = [], good = [], list = checksFor(Q, D.near), d = D.d, pairs = {upper: ['Upper', 'elbow', 'elbows'], fore: ['Fore', 'fist', 'fists']}, used = new Set();
   const deg = x => Math.max(1, Math.round(Math.abs(x)));
-  if (Q.view !== 'side') for (const [key, one, many] of Object.values(pairs)) {
+  if (Q.view !== 'side' && !Q.upper2) for (const [key, one, many] of Object.values(pairs)) {
     const L = d['left' + key], R = d['right' + key]; if (L === undefined || R === undefined) continue;
     const tol = list.find(l => l.id === 'left' + key).goal[1], gap = L - R;
     if (Math.abs(gap) > Math.max(6, tol * .5)) { used.add('left' + key).add('right' + key); out.push([Math.abs(gap) / tol + .3, `Even out your ${many}`, key === 'Upper' ? `Your ${gap > 0 ? 'left' : 'right'} elbow sat about ${deg(gap)}° higher than the other.` : `One arm was bent about ${deg(gap)}° more than the other.`]); }
@@ -678,7 +837,7 @@ function advise(s) {
   for (const l of list) {
     if (used.has(l.id) || d[l.id] === undefined || l.grip || Q.hidden && l.tier === 0 && l.b) continue; /* no rulebook sets an elbow height for hands-behind-head */ const v = d[l.id], tol = l.goal[1];
     if (Math.abs(v) < Math.max(l.id === 'level' ? 2 : 4, tol * .55)) { if (l.id === 'level') good.push('level shoulders'); if (l.id === 'torso') good.push(Q.view === 'side' ? 'upright torso' : 'centered torso'); continue; }
-    let text = l.cue[v < 0 ? 0 : 1]; const twin = l.id.startsWith('left') ? 'right' + l.id.slice(4) : null;
+    let text = l.cue[v < 0 ? 0 : 1]; const twin = !Q.upper2 && l.id.startsWith('left') ? 'right' + l.id.slice(4) : null;
     if (twin && d[twin] !== undefined && !used.has(twin) && d[twin] < 0 === v < 0 && Math.abs(d[twin]) >= Math.max(4, tol * .55)) { text = both(text); used.add(twin); }
     out.push([Math.abs(v) / tol, text, Math.abs(v) > tol ? `About ${deg(v)}° off the target through the hold.` : `In range, but about ${deg(v)}° from the target through the hold.`]);
   }
@@ -694,6 +853,9 @@ function advise(s) {
   const b = shots.find(x => x.id === best[slot(s)]), notes = out.slice(0, 3).map(([, t, x]) => ({t, x}));
   if (b && b !== s && !s.stage && s.pct !== b.pct) good.push(s.pct > b.pct ? `${s.pct - b.pct} points up on your best` : '');
   const g = good.filter(Boolean).slice(0, 3); if (g.length) notes.push({ok: 1, t: notes.length ? 'What worked' : 'Nothing to fix here', x: (g.length > 1 ? g.slice(0, -1).join(', ') + ' and ' + g.at(-1) : g[0]).replace(/^./, c => c.toUpperCase()) + '.'});
+  if (D.flex && Object.keys(D.flex).length) { const by = v => Object.keys(D.flex).filter(a => D.flex[a] === v), say = v => v.length > 1 ? v.slice(0, -1).join(', ') + ' and ' + v.at(-1) : v[0], cap = t => t.replace(/^./, c => c.toUpperCase()), yes = by(2), some = by(1), no = by(0), hid = by(-1);
+    const nm = {arm: 'near arm', quad: 'near leg', quads: 'legs'}, L = v => say(v.map(a => nm[a] || a));
+    notes.push({flex: 1, ok: yes.length && !no.length, t: yes.length ? `Flex guess: ${L(yes)} looked flexed` : some.length ? `Flex guess: a little change in your ${L(some)}` : no.length ? 'Flex guess: no clear squeeze seen' : 'Flex guess: couldn’t tell', x: [yes.length && some.length && `Some change in your ${L(some)}.`, no.length && `No change in your ${L(no)}. You may have been tight before the cue.`, hid.length && `${cap(L(hid))}: covered or out of view.`].filter(Boolean).join(' ') || 'Compared with how you looked just before the cue.'}); }
   const miss = [D.unseen.includes('grip') && 'your gripping hand', D.unseen.some(i => /Fore/.test(i)) && 'your hands', s.tier < 2 && 'your legs'].filter(Boolean);
   if (miss.length) notes.push({dim: 1, t: `Not scored: ${miss.join(' and ')}`, x: s.tier < 2 ? 'Step back until your feet are in frame to check your stance too.' : 'They were hidden from the camera.'});
   return notes;
@@ -703,16 +865,17 @@ async function capture(res, held) {
   if (gone) { const g = Object.entries(acc.d).map(([id, [a, n]]) => [checks.find(l => l.id === id), a / n]).filter(([l]) => l && !l.grip); pct = Math.round(g.reduce((s, [l, d]) => s + clamp(100 - 10 * Math.abs(d) / l.goal[1], 60, 100), 0) / g.length); } else pct = grade(res);
   if (!gone) frame();
   const data = {near, mm: P.id === 'mm' ? set.mm : undefined, d: Object.fromEntries(Object.entries(acc.d).map(([k, [a, n]]) => [k, a / n])), unseen: res.filter(r => r.unseen).map(r => r.l.id), sway: spread(acc.x, acc.y), ...(gone ? en.last : where())};
+  data.flex = keepFlex(); if (tr) data.train = 1;
   const s = {id: Date.now(), pct, tier: t, pose: P.id, data};
   if (en) { s.hold = +set.hold; data.endu = {held: Math.round(Math.min(held ?? s.hold, s.hold)), slip: en.slip, move: Object.fromEntries(Object.keys(en.first).map(k => [k, en.end[k].v - en.first[k].v]))}; data.start = {at: en.start.at, you: en.start.you}; }
-  const tip = advise(s)?.find(n => !n.ok && !n.dim);
+  const tip = advise(s)?.find(n => !n.ok && !n.dim && !n.flex);
   anim($('flash'), [{opacity: .95}, {opacity: 0}], 320, 'ease-out'); beep(1046, .3); navigator.vibrate?.(40);
   const shot = new Promise(r => (gone ? lastC : view).toBlob(r, 'image/jpeg', .92)); if (en) s.blob0 = await en.start.blob; s.blob = await shot;
   const saved = tx('readwrite', o => o.put({...s})); await ready;
   s.url = URL.createObjectURL(s.blob); if (s.blob0) s.url0 = URL.createObjectURL(s.blob0); shots.push(s);
   if (!shots.some(x => x.id === best[slot(s)])) { best[slot(s)] = s.id; store('best', best); }
   store('body2', body); if (state !== 'saving') return;
-  speak(`${en ? held !== undefined ? `Time. You lasted ${data.endu.held} seconds.` : `Done. ${s.hold} seconds.` : 'Got it.'} ${pct} percent. ${tip && !en ? 'Next time, ' + tip.t.replace(/^./, c => c.toLowerCase()) + '.' : ''} ${run && run.i < POSES.length - 1 ? 'Next up, ' + POSES[run.i + 1].name + '.' : ''}`);
+  speak(`${en ? held !== undefined ? `Time. You lasted ${data.endu.held} seconds.` : `Done. ${s.hold} seconds.` : 'Got it.'} ${pct} percent. ${tip && !en ? 'Next time, ' + tip.t.replace(/^./, c => c.toLowerCase()) + '.' : ''} ${run && run.i < run.list.length - 1 ? 'Next up, ' + run.list[run.i + 1].name + '.' : ''}`);
   if (run) run.got[run.i] = s.id;
   noHold(); review(s, true, (await saved) == null);
 }
@@ -745,7 +908,7 @@ async function review(s, fresh, unsaved) {
   anim(el, [{transform: `translate(${cx - b.x - b.width / 2}px,${cy - b.y - b.height / 2}px) scale(${c.w * vw / b.width})`}, {transform: 'none'}], 440, glide);
   for (const e of [$('rTop'), $('figBest'), $('notes'), $('looks'), $('shotActs'), $('strip')]) anim(e, [{opacity: 0}, {opacity: 1}], 200, 'ease-out', {delay: calm ? 0 : 200, fill: 'backwards'});
   const t0 = performance.now(), up = n => { const f = calm ? 1 : clamp((n - t0 - 180) / 520, 0, 1); if (sel === s.id) score(Math.round(s.pct * (1 - (1 - f) ** 3))); if (f < 1) requestAnimationFrame(up); }; up(t0);
-  let n = run ? RUN_SECONDS : REVIEW_SECONDS; const what = run ? run.i < POSES.length - 1 ? POSES[run.i + 1].name : 'See your round' : 'Go again', say = () => $('nextT').textContent = run ? `${what} (${n})` : `Go again in ${n}`; say();
+  let n = run ? RUN_SECONDS : REVIEW_SECONDS; const what = run ? run.i < run.list.length - 1 ? run.list[run.i + 1].name : 'See your round' : 'Go again', say = () => $('nextT').textContent = run ? `${what} (${n})` : `Go again in ${n}`; say();
   fillA = $('fill').animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: n * 1000, fill: 'forwards'});
   timer = setInterval(() => { if (--n <= 0) return resume(); say(); }, 1000);
 }
@@ -764,7 +927,7 @@ function draw(unsaved) {
   if (E) { crop($('cropBest'), {...s, url: s.url0, data: {...s.data, ...s.data.start}}, true); $('capBest').textContent = ''; } else if (two) { crop($('cropBest'), b, true); $('capBest').textContent = b.pct + '%'; } crop($('cropShot'), s, true);
   $('makeBest').hidden = isBest; $('linesB').hidden = !s.data;
   const notes = advise(s), Q = poseOf(s);
-  $('notes').innerHTML = '<h3>Form notes</h3>' + (notes ? notes.map(n => `<div class="note ${n.ok ? 'ok' : n.dim ? 'dim' : ''}"><i></i><div><b>${n.t}</b><span>${n.x}</span></div></div>`).join('') : '<div class="note dim"><i></i><div><b>None for this one</b><span>It was taken before form notes existed. Your next shot will have them.</span></div></div>');
+  $('notes').innerHTML = '<h3>Form notes</h3>' + (notes ? notes.map(n => `<div class="note ${n.ok ? 'ok' : n.dim || n.flex ? 'dim' : ''}"><i></i><div><b>${n.t}</b><span>${n.x}</span></div></div>`).join('') : '<div class="note dim"><i></i><div><b>None for this one</b><span>It was taken before form notes existed. Your next shot will have them.</span></div></div>');
   $('looks').innerHTML = `<h3>Check these yourself</h3><p>The tracker sees joints, not muscle.</p><ul>${Q.look.map(t => `<li>${t}</li>`).join('')}</ul>`;
   const order = [...shots].reverse().sort((a, b) => (b.pose === s.pose) - (a.pose === s.pose)); $('strip').hidden = shots.length < 2;
   $('strip').replaceChildren(...order.map(x => {
@@ -773,26 +936,26 @@ function draw(unsaved) {
     el.onclick = () => { hush(); if (sel === x.id) return; sel = x.id; draw(); $('rBody').scrollTo({top: 0, behavior: calm ? 'auto' : 'smooth'}); anim($('cropShot'), [{opacity: .3, transform: 'scale(.98)'}, {opacity: 1, transform: 'none'}], 200); }; return el;
   }));
 }
-function hush() { clearInterval(timer); fillA?.cancel(); $('nextT').textContent = run ? run.i < POSES.length - 1 ? `Next: ${POSES[run.i + 1].name}` : 'See your round' : stream ? 'Go again' : 'Start posing'; }
+function hush() { clearInterval(timer); fillA?.cancel(); $('nextT').textContent = run ? run.i < run.list.length - 1 ? `Next: ${run.list[run.i + 1].name}` : 'See your round' : stream ? 'Go again' : 'Start posing'; }
 function hideReview() { clearInterval(timer); fillA?.cancel(); const r = $('review'); if (r.hidden) return; anim(r, [{transform: 'none'}, {transform: 'translateY(100%)'}], 240, glide).onfinish = () => { if (state !== 'review') r.hidden = true; }; }
 function resume() {
   if (!run && inRound()) { const s = shots.find(x => x.id === sel); if (s) pick(POSES.find(p => p.id === s.pose)); }
   $('round').hidden = true;
-  if (run) { if (run.i >= POSES.length - 1) return finish(); pick(POSES[++run.i]); }
+  if (run) { if (run.i >= run.list.length - 1) return finish(); pick(run.list[++run.i]); }
   state = 'idle'; hideReview(); stream ? begin() : start();
 }
-function begin() { reset(); $('stage').classList.toggle('staged', !!stage); $('dark').hidden = true; state = 'pose'; chrome('#17110f'); $('skip').hidden = !run; $('round').hidden = true; peek(); shown = ''; if (stage) cue('Step back until your feet show', performance.now(), true); else cue(P.name, performance.now(), true); wasUrgent = false; }
-function skip(why) { if (!run) return; if (why) speak(why); if (run.i >= POSES.length - 1) return finish(); pick(POSES[++run.i]); begin(); }
+function begin() { reset(); $('stage').classList.toggle('staged', !!stage); $('dark').hidden = true; tr = newTraining(); state = 'pose'; chrome('#17110f'); $('skip').hidden = !run; $('round').hidden = true; peek(); shown = ''; if (stage) cue('Step back until your feet show', performance.now(), true); else cue(P.name, performance.now(), true); wasUrgent = false; }
+function skip(why) { if (!run) return; if (why) speak(why); if (run.i >= run.list.length - 1) return finish(); pick(run.list[++run.i]); begin(); }
 /* ---------- Run-through: all eight in stage order without touching the phone ---------- */
 const inRound = () => !$('round').hidden;
-function finish() { const got = run.got; wrapUp(POSES.map((Q, i) => ({Q, id: got[i]})), false); }
+function finish() { const got = run.got; wrapUp(run.list.map((Q, i) => ({Q, id: got[i]})), false); }
 let roundMode = false;
 function wrapUp(list, staged) {
   const home = stage?.home; endCam(); run = stage = null; roundMode = staged; if (home) pick(home); hideReview(); state = 'round'; hush(); chrome('#17110f');
-  const done = list.map(x => shots.find(s => s.id === x.id)), have = done.filter(Boolean), low = have.length > 1 && have.reduce((a, b) => b.pct < a.pct ? b : a), tip = low && advise(low)?.find(n => !n.ok && !n.dim), hits = have.filter(s => s.data.hit).map(s => s.data.hit);
+  const done = list.map(x => shots.find(s => s.id === x.id)), have = done.filter(Boolean), low = have.length > 1 && have.reduce((a, b) => b.pct < a.pct ? b : a), tip = low && advise(low)?.find(n => !n.ok && !n.dim && !n.flex), hits = have.filter(s => s.data.hit).map(s => s.data.hit);
   const low1 = t => t.replace(/^./, c => c.toLowerCase());
   $('roundH').textContent = staged ? 'Off stage' : 'Round done';
-  $('roundP').innerHTML = have.length ? `<b>${have.length} of 8</b> poses, averaging <b>${Math.round(have.reduce((a, b) => a + b.pct, 0) / have.length)}%</b>.${hits.length ? ` You landed ${hits.length === 8 ? 'every one' : hits.length} in about <b>${(hits.reduce((a, b) => a + b, 0) / hits.length).toFixed(1)}s</b> each.` : ''}${tip ? ` Work on <b>${low1(nameOf(low))}</b> first: ${low1(tip.t)}.` : ''}` : staged ? 'I couldn’t see any of the poses clearly. Check your whole body fits in frame, with some light on you.' : 'No poses were captured this time. Try the Easy setting, or practice one pose on its own first.';
+  $('roundP').innerHTML = have.length ? `<b>${have.length} of ${list.length}</b> poses, averaging <b>${Math.round(have.reduce((a, b) => a + b.pct, 0) / have.length)}%</b>.${hits.length ? ` You landed ${hits.length === list.length ? 'every one' : hits.length} in about <b>${(hits.reduce((a, b) => a + b, 0) / hits.length).toFixed(1)}s</b> each.` : ''}${tip ? ` Work on <b>${low1(nameOf(low))}</b> first: ${low1(tip.t)}.` : ''}` : staged ? 'I couldn’t see any of the poses clearly. Check your whole body fits in frame, with some light on you.' : 'No poses were captured this time. Try the Easy setting, or practice one pose on its own first.';
   $('tiles').replaceChildren(...list.map(({Q}, i) => {
     const s = done[i], el = document.createElement('button'), c = document.createElement('div'); c.className = 'crop'; if (s) { crop(c, s); c.style.removeProperty('--ar'); } else c.innerHTML = glyph(Q);
     el.append(c); el.insertAdjacentHTML('beforeend', `<span><b>${s ? s.pct + '%' : staged ? 'Not seen' : 'Skipped'}</b><br>${Q.short}</span>`); if (!s) el.querySelector('b').style.fontSize = '15px';
@@ -829,8 +992,8 @@ async function start() {
     if (!detector) {
       say('Loading tracker…');
       const [{FilesetResolver, PoseLandmarker}, model] = await getKit(), files = await FilesetResolver.forVisionTasks(LIB + '/wasm');
-      const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetBuffer: new Uint8Array(model.slice(0)), delegate}, runningMode: 'VIDEO', numPoses: 1});
-      detector = await make('GPU').catch(() => make('CPU'));
+      const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetBuffer: new Uint8Array(model.slice(0)), delegate}, runningMode: 'VIDEO', numPoses: 1, outputSegmentationMasks: !lite});
+      detector = await make('GPU').catch(() => { lite = true; return make('GPU'); }).catch(() => make('CPU'));
     }
     navigator.wakeLock?.request('screen').then(w => wake = w, () => {});
     $('cueBox').replaceChildren(); begin(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); $('home').classList.add('up');
@@ -847,12 +1010,12 @@ function endCam() {
   cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); stream = null; window.speechSynthesis?.cancel();
   wake?.release().catch(() => {}); wake = null; store('body2', body); noHold();
 }
-function stop() { const home = stage?.home; endCam(); run = stage = null; if (home) pick(home); $('dark').hidden = true; state = 'idle'; chrome('#cf231b'); hideReview(); $('round').hidden = true; $('home').classList.remove('up'); figStart(); }
+function stop() { const home = stage?.home; endCam(); run = stage = null; if (home) pick(home); $('dark').hidden = true; tr = null; state = 'idle'; chrome('#cf231b'); hideReview(); $('round').hidden = true; $('home').classList.remove('up'); figStart(); }
 function chrome(c) { document.querySelector('meta[name=theme-color]').content = c; document.documentElement.style.background = document.body.style.background = c; } // browser bars match the screen
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stream) navigator.wakeLock?.request('screen').then(w => wake = w, () => {}); });
 
 $('start').onclick = () => { run = stage = null; start(); };
-const runAll = () => { stage = null; run = {i: 0, got: []}; pick(POSES[0]); start(); };
+const runAll = () => { stage = null; run = {i: 0, got: [], list: group()}; pick(run.list[0]); start(); };
 $('startAll').onclick = runAll; $('roundAgain').onclick = () => roundMode ? startStage() : runAll();
 $('stageB').onclick = () => sheet($('stageD')); $('stageGo').onclick = startStage;
 $('skip').onclick = () => skip(); $('stop').onclick = $('roundHome').onclick = stop;
@@ -872,26 +1035,30 @@ $('del').onclick = async () => {
 
 /* ---------- Home: pose picker. The outline morphs from one pose to the next ---------- */
 const HERO = {upperArm: .8, forearm: .7, thigh: 1.18, shin: 1.12, torso: 1.42, hip: .19}, HEAD = 0, JOINTS = [HEAD, ...ARMS, ...HIPS, ...LEGS];
-const after = n => POSES[(POSES.indexOf(P) + n + POSES.length) % POSES.length];
+const after = n => { const L = group(); return L[(L.indexOf(P) + n + L.length) % L.length]; };
 function layout(Q) { // joints in shoulder widths, centered on 0
-  const p = build(Q, {x: 0, y: 0}, 1, HERO, 1, {x: Q.id === 'sc' ? -.3 : -.2, y: 0}); p[HEAD] = {x: Q.view === 'side' ? .06 : 0, y: Q.id === 'mm' ? -.42 : -.56}; return p;
+  const n = Q.side ?? 1, f = n ? 1 : -1, p = build(Q, {x: 0, y: 0}, 1, HERO, n, {x: f * (Q.id === 'sc' ? -.3 : -.2), y: 0}); p[HEAD] = {x: Q.view === 'side' ? .06 * f : 0, y: Q.id === 'mm' ? -.42 : -.56}; return p;
 }
 function glyph(Q) { // solid body icon, with thin gaps so crossed limbs stay readable
-  const p = layout(Q), F = o => `${(o.x * 10).toFixed(1)} ${(o.y * 10).toFixed(1)}`, list = shape(Q, 1, 1), h = p[HEAD];
+  const p = layout(Q), F = o => `${(o.x * 10).toFixed(1)} ${(o.y * 10).toFixed(1)}`, list = shape(Q, Q.side ?? 1, 1), h = p[HEAD];
   const d = q => q.torso ? 'M' + torsoPts(q, p, 1).map(F).join('L') + 'Z' : `M${F(p[q.a])}L${F(p[q.b])}`;
-  return `<svg class="glyph" viewBox="-15 -9.5 30 40" aria-hidden="true">${[0, 1, 2, 3].map(y => { const m = list.filter(q => q.layer === y); return (y ? m.map(q => `<path class="gap" d="${d(q)}" stroke-width="${q.w * 10 + 1.5}"/>`).join('') : '') + m.map(q => `<path d="${d(q)}" ${q.far ? 'opacity=".5"' : ''} stroke-width="${q.torso ? .6 : q.w * 10}"/>`).join(''); }).join('')}<circle cx="${h.x * 10}" cy="${h.y * 10}" r="2.5" stroke="none"/>${Q.view === 'back' ? '<path class="gap" d="M0 .5V13M-3.4 3.4L-1.5 6.4M3.4 3.4L1.5 6.4" stroke-width=".9"/>' : Q.view === 'front' && Q.id !== 'mm' ? '<path class="gap" d="M-3.6 4.2Q-1.8 5.8 0 4.6Q1.8 5.8 3.6 4.2" stroke-width=".9"/>' : ''}</svg>`;
+  return `<svg class="glyph" viewBox="${Q.tall ? '-17 -14.5 34 45' : Q.id === 'arc' ? '-15.5 -12 38.5 44' : '-15 -9.5 30 40'}" aria-hidden="true">${[0, 1, 2, 3].map(y => { const m = list.filter(q => q.layer === y); return (y ? m.map(q => `<path class="gap" d="${d(q)}" stroke-width="${q.w * 10 + 1.5}"/>`).join('') : '') + m.map(q => `<path d="${d(q)}" ${q.far ? 'opacity=".5"' : ''} stroke-width="${q.torso ? .6 : q.w * 10}"/>`).join(''); }).join('')}<circle cx="${h.x * 10}" cy="${h.y * 10}" r="2.5" stroke="none"/>${Q.view === 'back' ? '<path class="gap" d="M0 .5V13M-3.4 3.4L-1.5 6.4M3.4 3.4L1.5 6.4" stroke-width=".9"/>' : Q.view === 'front' && Q.id !== 'mm' ? '<path class="gap" d="M-3.6 4.2Q-1.8 5.8 0 4.6Q1.8 5.8 3.6 4.2" stroke-width=".9"/>' : ''}</svg>`;
 }
-for (const Q of POSES) {
-  const b = document.createElement('button'); b.setAttribute('aria-label', Q.name); b.dataset.id = Q.id; b.innerHTML = glyph(Q) + `<span>${Q.short}</span>`;
-  b.onclick = () => pick(Q); $('picker').append(b);
+let shownGroup = '';
+function fillPicker(g) {
+  shownGroup = g; $('picker').replaceChildren(...group(g).map(Q => { const b = document.createElement('button'); b.setAttribute('aria-label', Q.name); b.dataset.id = Q.id; b.innerHTML = glyph(Q) + `<span>${Q.short}</span>`; b.onclick = () => pick(Q); return b; }));
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.g === g); $('startAll').firstChild.textContent = `Run all ${group(g).length}`;
 }
+$('tabs').replaceChildren(...GROUPS.map(([g, name]) => { const b = document.createElement('button'); b.textContent = name; b.dataset.g = g; b.onclick = () => { if (g !== shownGroup) pick(group(g)[0]); }; return b; }));
+const showTrain = () => { $('train').setAttribute('aria-checked', set.train === '1'); };
+set.train = load('train') || '0'; showTrain(); $('train').onclick = () => { set.train = set.train === '1' ? '0' : '1'; store('train', set.train); showTrain(); };
 const fig = $('fig'), f2 = fig.getContext('2d'), M = {};
 for (const i of JOINTS) M[i] = {x: spring(layout(P)[i].x), y: spring(layout(P)[i].y)};
 let figRaf = 0, figT = 0;
 function pick(Q, first) {
-  const dir = POSES.indexOf(Q) >= POSES.indexOf(P) ? 1 : -1, same = Q === P; P = Q; store('pose', Q.id); turn(near);
+  const dir = POSES.indexOf(Q) >= POSES.indexOf(P) ? 1 : -1, same = Q === P; P = Q; store('pose', Q.id); turn(near); const swap = shownGroup !== groupOf(Q); if (swap) { fillPicker(groupOf(Q)); if (!first) anim($('picker'), [{opacity: 0, transform: `translateX(${dir * 24}px)`}, {opacity: 1, transform: 'none'}], 240); }
   for (const b of $('picker').children) b.setAttribute('aria-pressed', b.dataset.id === Q.id);
-  const b = $('picker').querySelector('[aria-pressed=true]'), box = $('picker'); box.scrollTo({left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: first || calm ? 'auto' : 'smooth'});
+  const b = $('picker').querySelector('[aria-pressed=true]'), box = $('picker'); box.scrollTo({left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: first || swap || calm ? 'auto' : 'smooth'});
   $('title').innerHTML = `<span>${Q.name}</span>`; $('tip').innerHTML = `${Q.tip} <u>Full steps</u>`; fig.setAttribute('aria-label', 'Outline of the ' + Q.name.toLowerCase() + ' pose');
   if (!first && !same) { anim($('title').firstChild, [{opacity: 0, transform: `translateX(${dir * 28}px)`}, {opacity: 1, transform: 'none'}], 260); }
   if (calm) requestAnimationFrame(drawFig);
@@ -913,10 +1080,10 @@ function drawFig(now) {
     p[i] = {x: M[i].x.x, y: M[i].y.x};
   }
   const lift = calm ? 0 : Math.sin(now / 1100) * .012; for (const i of [HEAD, ...ARMS]) p[i].y -= lift;
-  const W = r.width, H = r.height, U = Math.min(W / 3.1, (H - 46) / 2.85);
-  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, W, H); c.translate(W / 2, 46 + U * .86); c.scale(U, U); c.lineCap = c.lineJoin = 'round';
+  const W = r.width, H = r.height, U = Math.min(W / (P.id === 'arc' ? 3.85 : 3.1), (H - 46) / (P.tall ? 3.25 : 2.85));
+  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, W, H); c.translate(W / 2 + (P.id === 'arc' ? -U * .34 : 0), 46 + U * (P.tall ? 1.42 : .86)); c.scale(U, U); c.lineCap = c.lineJoin = 'round';
   // Same body outline you match on camera, drawn as a clean shape
-  const list = shape(P, 1, 1), put = (o, grow) => { trace(c, o, p, 1); if (o.torso) { c.lineWidth = grow * 2 || .001; if (grow) c.stroke(); c.fill(); } else { c.lineWidth = o.w + grow * 2; c.stroke(); } };
+  const list = shape(P, P.side ?? 1, 1), put = (o, grow) => { trace(c, o, p, 1); if (o.torso) { c.lineWidth = grow * 2 || .001; if (grow) c.stroke(); c.fill(); } else { c.lineWidth = o.w + grow * 2; c.stroke(); } };
   c.strokeStyle = c.fillStyle = '#fff8ef';
   for (let y = 0; y < 4; y++) { const m = list.filter(o => o.layer === y); if (!m.length) continue;
     for (const o of m) { c.globalAlpha = o.far ? .5 : 1; put(o, .045); } c.globalAlpha = 1; c.strokeStyle = c.fillStyle = '#dd4a40'; for (const o of m) if (!o.far) put(o, 0); c.strokeStyle = c.fillStyle = '#fff8ef'; }
